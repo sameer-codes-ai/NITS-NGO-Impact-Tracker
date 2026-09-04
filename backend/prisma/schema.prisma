@@ -1,0 +1,462 @@
+// ImpactTrack — Prisma Schema v2
+// 18 entities, Decimal for money, manual payment flow
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ──────────────────────────────────────────────
+
+enum UserRole {
+  DONOR
+  NGO_ADMIN
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum NGOVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum NGOMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ProjectStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  PAUSED
+  COMPLETED
+  REJECTED
+}
+
+enum DonationStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+  ONLINE
+  OTHER
+}
+
+enum ExpenseStatus {
+  PENDING
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  FLAGGED
+}
+
+enum EvidenceType {
+  INVOICE
+  RECEIPT
+  IMAGE
+  VIDEO
+  REPORT
+  DOCUMENT
+}
+
+enum EvidenceStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum DonationEventType {
+  DONATION_RECEIVED
+  PAYMENT_RECORDED
+  FUNDS_ALLOCATED
+  EXPENSE_RECORDED
+  EVIDENCE_UPLOADED
+  EXPENSE_VERIFIED
+  MILESTONE_COMPLETED
+  PROJECT_COMPLETED
+}
+
+enum NotificationType {
+  DONATION_SUCCESS
+  PROJECT_UPDATE
+  MILESTONE_COMPLETED
+  EXPENSE_VERIFIED
+  EVIDENCE_UPLOADED
+  NGO_VERIFIED
+  PROJECT_APPROVED
+  SYSTEM
+}
+
+// ─── CORE ENTITIES ──────────────────────────────────────
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  passwordHash    String
+  name            String
+  role            UserRole  @default(DONOR)
+  phone           String?
+  profileImageUrl String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  ngoMemberships   NGOMember[]
+  donations        Donation[]
+  notifications    Notification[]
+  followedProjects ProjectFollower[]
+  messagesSent     ChatMessage[]     @relation("SentMessages")
+  auditLogs        AuditLog[]
+  expenses         Expense[]         @relation("ExpenseCreator")
+  evidence         Evidence[]        @relation("EvidenceUploader")
+  projectUpdates   ProjectUpdate[]   @relation("UpdateAuthor")
+
+  @@map("users")
+}
+
+model NGO {
+  id                    String                @id @default(uuid())
+  name                  String
+  slug                  String                @unique
+  description           String
+  registrationNumber    String                @unique
+  email                 String
+  phone                 String?
+  website               String?
+  address               String?
+  logoUrl               String?
+  bannerUrl             String?
+  verificationStatus    NGOVerificationStatus @default(PENDING)
+  verificationDocuments String[]
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  members   NGOMember[]
+  projects  Project[]
+  donations Donation[]
+
+  @@map("ngos")
+}
+
+model NGOMember {
+  id        String        @id @default(uuid())
+  userId    String
+  ngoId     String
+  role      NGOMemberRole @default(MEMBER)
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ngo  NGO  @relation(fields: [ngoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ngoId])
+  @@index([userId])
+  @@index([ngoId])
+  @@map("ngo_members")
+}
+
+model Cause {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  icon        String?
+
+  projects Project[]
+
+  @@map("causes")
+}
+
+model Project {
+  id                  String        @id @default(uuid())
+  ngoId               String
+  causeId             String
+  title               String
+  slug                String        @unique
+  description         String
+  location            String
+  fundingGoal         Decimal       @db.Decimal(12, 2)
+  amountRaised        Decimal       @default(0) @db.Decimal(12, 2)
+  amountUtilized      Decimal       @default(0) @db.Decimal(12, 2)
+  status              ProjectStatus @default(DRAFT)
+  coverImageUrl       String?
+  targetBeneficiaries String?
+  startDate           DateTime?
+  endDate             DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  ngo               NGO                  @relation(fields: [ngoId], references: [id], onDelete: Cascade)
+  cause             Cause                @relation(fields: [causeId], references: [id])
+  fundingCategories FundingCategory[]
+  donations         DonationAllocation[]
+  expenses          Expense[]
+  milestones        Milestone[]
+  updates           ProjectUpdate[]
+  followers         ProjectFollower[]
+  chatMessages      ChatMessage[]
+
+  @@index([ngoId])
+  @@index([causeId])
+  @@index([status])
+  @@map("projects")
+}
+
+model FundingCategory {
+  id              String   @id @default(uuid())
+  projectId       String
+  name            String
+  description     String?
+  requiredAmount  Decimal  @db.Decimal(12, 2)
+  allocatedAmount Decimal  @default(0) @db.Decimal(12, 2)
+  utilizedAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  unitCost        Decimal? @db.Decimal(10, 2)
+  unitLabel       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  project             Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  donationAllocations DonationAllocation[]
+  expenses            Expense[]
+
+  @@index([projectId])
+  @@map("funding_categories")
+}
+
+// ─── DONATION (Manual Admin Recording) ─────────────────
+
+model Donation {
+  id            String         @id @default(uuid())
+  donorId       String?
+  ngoId         String
+  receiptNumber String         @unique
+  totalAmount   Decimal        @db.Decimal(12, 2)
+  status        DonationStatus @default(PENDING)
+  paymentMethod PaymentMethod  @default(CASH)
+  paymentRef    String?
+  isAnonymous   Boolean        @default(false)
+  donorName     String?
+  donorEmail    String?
+  notes         String?
+  recordedById  String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  donor       User?                @relation(fields: [donorId], references: [id], onDelete: SetNull)
+  ngo         NGO                  @relation(fields: [ngoId], references: [id])
+  allocations DonationAllocation[]
+  events      DonationEvent[]
+
+  @@index([donorId])
+  @@index([ngoId])
+  @@index([status])
+  @@index([receiptNumber])
+  @@map("donations")
+}
+
+model DonationAllocation {
+  id                String   @id @default(uuid())
+  donationId        String
+  projectId         String
+  fundingCategoryId String
+  amount            Decimal  @db.Decimal(12, 2)
+  createdAt         DateTime @default(now())
+
+  donation        Donation        @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  project         Project         @relation(fields: [projectId], references: [id])
+  fundingCategory FundingCategory @relation(fields: [fundingCategoryId], references: [id])
+
+  @@index([donationId])
+  @@index([projectId])
+  @@index([fundingCategoryId])
+  @@map("donation_allocations")
+}
+
+// ─── EXPENSE & EVIDENCE ────────────────────────────────
+
+model Expense {
+  id                String        @id @default(uuid())
+  projectId         String
+  fundingCategoryId String
+  amount            Decimal       @db.Decimal(12, 2)
+  description       String
+  expenseDate       DateTime
+  vendorName        String?
+  status            ExpenseStatus @default(PENDING)
+  createdById       String
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fundingCategory FundingCategory @relation(fields: [fundingCategoryId], references: [id])
+  createdBy       User            @relation("ExpenseCreator", fields: [createdById], references: [id])
+  evidence        Evidence[]
+
+  @@index([projectId])
+  @@index([fundingCategoryId])
+  @@index([createdById])
+  @@index([status])
+  @@map("expenses")
+}
+
+model Evidence {
+  id                 String         @id @default(uuid())
+  expenseId          String
+  fileUrl            String
+  fileType           EvidenceType
+  title              String?
+  description        String?
+  uploadedById       String
+  verificationStatus EvidenceStatus @default(PENDING)
+  createdAt          DateTime       @default(now())
+
+  expense    Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  uploadedBy User    @relation("EvidenceUploader", fields: [uploadedById], references: [id])
+
+  @@index([expenseId])
+  @@index([uploadedById])
+  @@map("evidence")
+}
+
+// ─── MILESTONES & UPDATES ──────────────────────────────
+
+model Milestone {
+  id          String          @id @default(uuid())
+  projectId   String
+  title       String
+  description String?
+  targetDate  DateTime?
+  status      MilestoneStatus @default(PENDING)
+  completedAt DateTime?
+  createdAt   DateTime        @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("milestones")
+}
+
+model ProjectUpdate {
+  id          String   @id @default(uuid())
+  projectId   String
+  title       String
+  content     String
+  mediaUrls   String[]
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation("UpdateAuthor", fields: [createdById], references: [id])
+
+  @@index([projectId])
+  @@index([createdById])
+  @@map("project_updates")
+}
+
+// ─── TRACKING & AUDIT ──────────────────────────────────
+
+model DonationEvent {
+  id          String            @id @default(uuid())
+  donationId  String
+  eventType   DonationEventType
+  title       String
+  description String?
+  metadata    Json?
+  createdAt   DateTime          @default(now())
+
+  donation Donation @relation(fields: [donationId], references: [id], onDelete: Cascade)
+
+  @@index([donationId])
+  @@index([eventType])
+  @@map("donation_events")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  entityType String
+  entityId   String
+  action     String
+  oldValue   Json?
+  newValue   Json?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ─── NOTIFICATIONS & SOCIAL ────────────────────────────
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean          @default(false)
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model ProjectFollower {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@index([userId])
+  @@index([projectId])
+  @@map("project_followers")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  projectId String
+  senderId  String
+  content   String
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sender  User    @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([senderId])
+  @@map("chat_messages")
+}
