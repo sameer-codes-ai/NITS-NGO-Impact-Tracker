@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/comm
 import { UpdatesService } from './updates.service';
 import { JwtAuthGuard, RolesGuard, Roles } from '../common';
 import { UserRole } from '@prisma/client';
+import { CreateUpdateDto } from './dto/create-update.dto';
 
 @Controller('updates')
 export class UpdatesController {
@@ -17,8 +18,8 @@ export class UpdatesController {
   @Roles(UserRole.NGO_ADMIN, UserRole.ADMIN, UserRole.SUPER_ADMIN)
   create(
     @Req() req: any,
-    @Body() body: { projectId: string; title: string; content: string; mediaUrls?: string[] },
+    @Body() dto: CreateUpdateDto,
   ) {
-    return this.updatesService.create(req.user.userId, body);
+    return this.updatesService.create(req.user, dto);
   }
 }

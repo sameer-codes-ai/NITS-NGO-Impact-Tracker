@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { fetchProjects } from '@/lib/api';
+import { ProjectImage } from '@/components/ui/ProjectImage';
 import { Project, CauseCategory } from '@/types';
 import {
   ShieldCheck,
@@ -17,36 +18,52 @@ import {
   Sparkles,
   MapPin,
   Clock,
-  Users,
 } from 'lucide-react';
 
 const CATEGORIES: { label: string; value: CauseCategory | 'ALL' }[] = [
   { label: 'All Causes', value: 'ALL' },
-  { label: 'Education', value: 'EDUCATION' },
-  { label: 'Healthcare', value: 'HEALTHCARE' },
-  { label: 'Food & Nutrition', value: 'FOOD' },
-  { label: 'Disaster Relief', value: 'DISASTER_RELIEF' },
-  { label: 'Environment', value: 'ENVIRONMENT' },
-  { label: 'Women Empowerment', value: 'WOMEN_EMPOWERMENT' },
+  { label: 'Education', value: 'education' },
+  { label: 'Healthcare', value: 'healthcare' },
+  { label: 'Food & Nutrition', value: 'food-security' },
+  { label: 'Disaster Relief', value: 'disaster-relief' },
+  { label: 'Environment', value: 'environment' },
+  { label: 'Women Empowerment', value: 'women-empowerment' },
 ];
 
 export default function HomePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<CauseCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadData() {
       setLoading(true);
-      const data = await fetchProjects(
-        selectedCategory !== 'ALL' ? selectedCategory : undefined,
-        searchQuery || undefined,
-      );
-      setProjects(data);
-      setLoading(false);
+      try {
+        const data = await fetchProjects(
+          selectedCategory !== 'ALL' ? selectedCategory : undefined,
+          searchQuery.trim() || undefined,
+          controller.signal,
+        );
+        setProjects(data);
+        setLoadError(false);
+      } catch {
+        if (controller.signal.aborted) return;
+        setProjects([]);
+        setLoadError(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     }
-    loadData();
+
+    const timer = window.setTimeout(loadData, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [selectedCategory, searchQuery]);
 
   return (
@@ -58,7 +75,7 @@ export default function HomePage() {
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-6">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>NITS NGO Transparency Platform — 100% Auditable Fund Allocation</span>
+            <span>Itemized funding for verified NGOs</span>
           </div>
 
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-tight mb-6">
@@ -77,7 +94,7 @@ export default function HomePage() {
             {[
               { title: '1. Discover Cause', desc: 'Browse verified NGO projects' },
               { title: '2. Custom Allocate', desc: 'Split ₹ into Food, Medicine, Books' },
-              { title: '3. Track Funds', desc: 'Follow unique ID IMP-2026-XXXX' },
+              { title: '3. Track Funds', desc: 'Look up your contribution reference' },
               { title: '4. Verify Evidence', desc: 'Inspect receipts & photo updates' },
             ].map((step, idx) => (
               <div
@@ -109,27 +126,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Live Platform Impact Stats Bar */}
-        <div className="max-w-6xl mx-auto px-4 mt-14">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-md shadow-2xl">
-            <div className="text-center border-r border-slate-800/60 last:border-0">
-              <div className="text-2xl sm:text-3xl font-extrabold text-white">₹1,57,000+</div>
-              <div className="text-xs text-slate-400 mt-1 font-medium">Transparently Allocated</div>
-            </div>
-            <div className="text-center border-r border-slate-800/60 last:border-0">
-              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400">95.2%</div>
-              <div className="text-xs text-slate-400 mt-1 font-medium">Verified Evidence Rate</div>
-            </div>
-            <div className="text-center border-r border-slate-800/60 last:border-0">
-              <div className="text-2xl sm:text-3xl font-extrabold text-teal-300">750+</div>
-              <div className="text-xs text-slate-400 mt-1 font-medium">Beneficiaries Reached</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl sm:text-3xl font-extrabold text-cyan-400">100%</div>
-              <div className="text-xs text-slate-400 mt-1 font-medium">NGO Audit Verification</div>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* DISCOVERY & CAUSES SECTION */}
@@ -180,6 +176,8 @@ export default function HomePage() {
               <div key={i} className="bg-slate-900 border border-slate-800 rounded-2xl h-96 animate-pulse" />
             ))}
           </div>
+        ) : loadError ? (
+          <div className="py-12 text-center text-sm text-rose-300">We couldn’t load projects. Please refresh and try again.</div>
         ) : projects.length === 0 ? (
           <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-12 text-center text-slate-400">
             <p className="text-sm">No active projects found matching your criteria.</p>
@@ -187,7 +185,9 @@ export default function HomePage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project) => {
-              const progressPct = Math.min(100, Math.round((project.amountRaised / project.fundingGoal) * 100));
+              const goal = Number(project.fundingGoal) || 0;
+              const raised = Number(project.amountRaised) || 0;
+              const progressPct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
 
               return (
                 <div
@@ -196,10 +196,11 @@ export default function HomePage() {
                 >
                   {/* Cover Image */}
                   <div className="relative h-48 w-full overflow-hidden bg-slate-800">
-                    <img
+                    <ProjectImage
                       src={project.coverImageUrl || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80'}
                       alt={project.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
 
@@ -211,14 +212,14 @@ export default function HomePage() {
                     {/* Transparency Score Badge */}
                     <div className="absolute top-3 right-3 bg-slate-900/90 backdrop-blur-md text-white px-2.5 py-1 rounded-full border border-slate-700 flex items-center gap-1.5 text-xs font-bold shadow-md">
                       <Award className="w-3.5 h-3.5 text-amber-400" />
-                      <span>{project.transparencyScore || 94}/100 Score</span>
+                      <span>Verified NGO</span>
                     </div>
 
                     {/* NGO Name overlay */}
                     <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-slate-800 overflow-hidden border border-slate-700 flex-shrink-0">
+                      <div className="relative w-6 h-6 rounded-full bg-slate-800 overflow-hidden border border-slate-700 flex-shrink-0">
                         {project.ngo?.logoUrl ? (
-                          <img src={project.ngo.logoUrl} alt={project.ngo.name || 'NGO'} className="w-full h-full object-cover" />
+                          <ProjectImage src={project.ngo.logoUrl} alt="" sizes="24px" />
                         ) : (
                           <div className="w-full h-full bg-emerald-500" />
                         )}
@@ -281,7 +282,7 @@ export default function HomePage() {
                       <div className="pt-2 border-t border-slate-800/80">
                         <div className="text-[11px] font-semibold text-slate-400 mb-1.5">Allocation Line-Items:</div>
                         <div className="flex flex-wrap gap-1.5">
-                          {(project.fundingCategories || project.allocationCategories || []).slice(0, 3).map((cat: any) => (
+                          {(project.fundingCategories || project.allocationCategories || []).slice(0, 3).map((cat) => (
                             <span key={cat.id} className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 rounded border border-slate-700">
                               {cat.name}
                             </span>

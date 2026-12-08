@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Search, ArrowRight, HeartHandshake } from 'lucide-react';
+import { ShieldCheck, Search, ArrowRight } from 'lucide-react';
 
 export default function TrackSearchPage() {
   const router = useRouter();
@@ -11,7 +11,7 @@ export default function TrackSearchPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (trackingNumber.trim()) {
-      router.push(`/track/${trackingNumber.trim()}`);
+      router.push(`/track/${encodeURIComponent(trackingNumber.trim().toUpperCase())}`);
     }
   };
 
@@ -24,7 +24,7 @@ export default function TrackSearchPage() {
       <div>
         <h1 className="text-3xl font-extrabold text-white">Track Your Donation Lifecycle</h1>
         <p className="text-sm text-slate-400 max-w-md mx-auto mt-2 leading-relaxed">
-          Enter your unique Tracking ID (e.g. <code className="text-emerald-400 bg-slate-900 px-1.5 py-0.5 rounded">IMP-2026-10482</code>) to inspect live allocation status, procurement logs, and verified invoices.
+          Enter the tracking reference from your contribution request or receipt to see its status and project progress.
         </p>
       </div>
 
@@ -32,7 +32,10 @@ export default function TrackSearchPage() {
         <div className="relative flex-1">
           <input
             type="text"
-            placeholder="Enter Tracking ID (e.g. IMP-2026-10482)"
+            aria-label="Tracking reference"
+            maxLength={70}
+            required
+            placeholder="Enter your tracking reference"
             value={trackingNumber}
             onChange={(e) => setTrackingNumber(e.target.value)}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
@@ -48,16 +51,6 @@ export default function TrackSearchPage() {
         </button>
       </form>
 
-      {/* Demo sample badge */}
-      <div className="pt-6 border-t border-slate-900 text-xs text-slate-500">
-        Try sample tracking ID: {' '}
-        <button
-          onClick={() => router.push('/track/IMP-2026-10482')}
-          className="text-emerald-400 font-mono underline hover:text-emerald-300"
-        >
-          IMP-2026-10482
-        </button>
-      </div>
     </div>
   );
 }

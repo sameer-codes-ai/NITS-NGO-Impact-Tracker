@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Patch, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards, Req } from '@nestjs/common';
 import { MilestonesService } from './milestones.service';
 import { JwtAuthGuard, RolesGuard, Roles } from '../common';
-import { MilestoneStatus, UserRole } from '@prisma/client';
+import { UserRole } from '@prisma/client';
+import { CreateMilestoneDto } from './dto/create-milestone.dto';
+import { UpdateMilestoneStatusDto } from './dto/update-milestone-status.dto';
 
 @Controller('milestones')
 export class MilestonesController {
@@ -15,14 +17,14 @@ export class MilestonesController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.NGO_ADMIN, UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  create(@Body() body: { projectId: string; title: string; description?: string; targetDate?: Date }) {
-    return this.milestonesService.create(body);
+  create(@Req() req: any, @Body() dto: CreateMilestoneDto) {
+    return this.milestonesService.create(req.user, dto);
   }
 
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.NGO_ADMIN, UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updateStatus(@Param('id') id: string, @Body('status') status: MilestoneStatus) {
-    return this.milestonesService.updateStatus(id, status);
+  updateStatus(@Param('id') id: string, @Req() req: any, @Body() dto: UpdateMilestoneStatusDto) {
+    return this.milestonesService.updateStatus(id, req.user, dto.status);
   }
 }

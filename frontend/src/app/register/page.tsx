@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
-import { User, Lock, Mail, Phone, ArrowRight, ShieldCheck } from 'lucide-react';
+import { api, apiError } from '@/lib/api';
+import { User, Lock, Mail, Phone, ArrowRight } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -26,8 +26,8 @@ export default function RegisterPage() {
       localStorage.setItem('ngo_impact_user', JSON.stringify(res.user));
       window.dispatchEvent(new Event('storage'));
       router.push('/dashboard/donor');
-    } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || 'Registration failed');
+    } catch (error) {
+      setError(apiError(error, 'Registration failed'));
     } finally {
       setLoading(false);
     }
@@ -47,19 +47,22 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+          <div role="alert" className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
             {error}
           </div>
         )}
 
         <form onSubmit={handleRegister} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-name" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
               Full Legal Name
             </label>
             <div className="relative">
               <input
+                id="register-name"
                 type="text"
+                autoComplete="name"
+                maxLength={120}
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -71,12 +74,15 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-email" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
               Email Address
             </label>
             <div className="relative">
               <input
+                id="register-email"
                 type="email"
+                autoComplete="email"
+                maxLength={254}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -88,12 +94,15 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-phone" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
               Phone Number (Optional)
             </label>
             <div className="relative">
               <input
+                id="register-phone"
                 type="tel"
+                autoComplete="tel"
+                maxLength={40}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
@@ -104,18 +113,21 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-password" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
               Password
             </label>
             <div className="relative">
               <input
+                id="register-password"
                 type="password"
+                autoComplete="new-password"
                 required
-                minLength={6}
+                minLength={12}
+                maxLength={72}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-                placeholder="Minimum 6 characters"
+                placeholder="Minimum 12 characters"
               />
               <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
             </div>

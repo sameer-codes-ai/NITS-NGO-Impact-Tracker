@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, IsArray, ValidateNested, Min } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, IsArray, ValidateNested, Min, ArrayMinSize, ArrayMaxSize, IsDateString, IsUrl, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateFundingCategoryInputDto {
@@ -11,12 +11,13 @@ export class CreateFundingCategoryInputDto {
   description?: string;
 
   @IsNotEmpty()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
   requiredAmount: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
   unitCost?: number;
 
   @IsOptional()
@@ -50,7 +51,7 @@ export class CreateProjectDto {
   location: string;
 
   @IsNotEmpty()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
   fundingGoal: number;
 
@@ -63,13 +64,38 @@ export class CreateProjectDto {
   targetBeneficiaries?: string;
 
   @IsOptional()
-  startDate?: Date;
+  @IsDateString()
+  startDate?: string;
 
   @IsOptional()
-  endDate?: Date;
+  @IsDateString()
+  endDate?: string;
 
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(40)
   @ValidateNested({ each: true })
   @Type(() => CreateFundingCategoryInputDto)
   fundingCategories: CreateFundingCategoryInputDto[];
+}
+
+export class EditProjectDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(140)
+  title: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(5000)
+  description: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  location: string;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  coverImageUrl?: string;
 }

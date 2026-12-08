@@ -114,6 +114,8 @@ export interface Expense {
   status?: ExpenseStatus;
   fundingCategory?: FundingCategory;
   evidence?: Evidence[];
+  rejectionReason?: string;
+  project?: { title?: string; ngo?: { name: string } };
   createdBy?: { id: string; name: string; email?: string };
 }
 
@@ -164,7 +166,7 @@ export interface DonationEvent {
   eventType: DonationEventType;
   title: string;
   description?: string;
-  metadata?: any;
+  metadata?: unknown;
   createdAt: string;
 }
 
@@ -188,7 +190,7 @@ export interface Donation {
   ngoId?: string;
   receiptNumber?: string;
   trackingNumber?: string;
-  totalAmount: number;
+  totalAmount: number | string;
   status?: DonationStatus;
   paymentStatus?: string;
   paymentMethod?: PaymentMethod;
@@ -204,6 +206,13 @@ export interface Donation {
   project?: Project;
   allocations: DonationAllocation[];
   events?: DonationEvent[];
+}
+
+export interface CheckoutReceipt {
+  id: string;
+  receiptNumber: string;
+  status: DonationStatus;
+  totalAmount: string;
 }
 
 export interface CartItem {

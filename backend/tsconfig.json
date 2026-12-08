@@ -19,5 +19,7 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
   },
-  "include": ["src/**/*"]
+  "files": ["src/main.ts"],
+  "include": [],
+  "exclude": ["node_modules", "dist"]
 }

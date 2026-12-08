@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { NotificationType } from '@prisma/client';
+import { NotificationType, NGOMemberRole, UserRole } from '@prisma/client';
+import { publicProject } from '../common/public-visibility';
 
 @Injectable()
 export class UpdatesService {
@@ -8,7 +9,7 @@ export class UpdatesService {
 
   async findByProject(projectId: string) {
     return this.prisma.projectUpdate.findMany({
-      where: { projectId },
+      where: { projectId, project: publicProject },
       include: {
         createdBy: { select: { id: true, name: true, profileImageUrl: true } },
       },
@@ -16,26 +17,33 @@ export class UpdatesService {
     });
   }
 
-  async create(userId: string, data: { projectId: string; title: string; content: string; mediaUrls?: string[] }) {
+  async create(user: { userId: string; role: UserRole }, data: { projectId: string; title: string; content: string; mediaUrls?: string[] }) {
     const project = await this.prisma.project.findUnique({
       where: { id: data.projectId },
       include: { followers: true },
     });
     if (!project) throw new NotFoundException('Project not found');
+    if (user.role !== UserRole.ADMIN && user.role !== UserRole.SUPER_ADMIN) {
+      const membership = await this.prisma.nGOMember.findFirst({
+        where: { userId: user.userId, ngoId: project.ngoId, role: { in: [NGOMemberRole.OWNER, NGOMemberRole.ADMIN] } },
+      });
+      if (!membership) throw new ForbiddenException('You do not have permission to update this project');
+    }
 
-    const update = await this.prisma.projectUpdate.create({
+    return this.prisma.$transaction(async (tx) => {
+    const update = await tx.projectUpdate.create({
       data: {
         projectId: data.projectId,
         title: data.title,
         content: data.content,
         mediaUrls: data.mediaUrls || [],
-        createdById: userId,
+        createdById: user.userId,
       },
     });
 
     // Notify project followers
     if (project.followers.length > 0) {
-      await this.prisma.notification.createMany({
+      await tx.notification.createMany({
         data: project.followers.map((f) => ({
           userId: f.userId,
           type: NotificationType.PROJECT_UPDATE,
@@ -47,5 +55,6 @@ export class UpdatesService {
     }
 
     return update;
+    });
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { publicProject } from '../common/public-visibility';
 
 @Injectable()
 export class CausesService {
@@ -9,7 +10,7 @@ export class CausesService {
     return this.prisma.cause.findMany({
       include: {
         _count: {
-          select: { projects: true },
+          select: { projects: { where: { ...publicProject, status: 'ACTIVE' } } },
         },
       },
       orderBy: { name: 'asc' },
@@ -21,7 +22,7 @@ export class CausesService {
       where: { slug },
       include: {
         projects: {
-          where: { status: 'ACTIVE' },
+          where: { ...publicProject, status: 'ACTIVE' },
           include: {
             ngo: { select: { id: true, name: true, slug: true, logoUrl: true, verificationStatus: true } },
             fundingCategories: true,

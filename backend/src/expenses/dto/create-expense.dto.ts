@@ -1,10 +1,10 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, IsArray, ValidateNested, IsEnum, Min } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, IsArray, ValidateNested, IsEnum, Min, Max, IsUrl, IsDateString, IsIn, MaxLength, ArrayMaxSize, ArrayMinSize, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EvidenceType } from '@prisma/client';
 
 export class CreateEvidenceInputDto {
   @IsNotEmpty()
-  @IsString()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
   fileUrl: string;
 
   @IsNotEmpty()
@@ -30,16 +30,17 @@ export class CreateExpenseDto {
   fundingCategoryId: string;
 
   @IsNotEmpty()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
+  @Max(9999999999.99)
   amount: number;
 
   @IsNotEmpty()
   @IsString()
   description: string;
 
-  @IsNotEmpty()
-  expenseDate: Date;
+  @IsDateString()
+  expenseDate: string;
 
   @IsOptional()
   @IsString()
@@ -47,7 +48,28 @@ export class CreateExpenseDto {
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(10)
   @ValidateNested({ each: true })
   @Type(() => CreateEvidenceInputDto)
   evidence?: CreateEvidenceInputDto[];
+}
+
+export class ReviewExpenseDto {
+  @IsIn(['VERIFIED', 'REJECTED'])
+  status: 'VERIFIED' | 'REJECTED';
+
+  @ValidateIf((dto) => dto.status === 'REJECTED')
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export class ResubmitExpenseDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => CreateEvidenceInputDto)
+  evidence: CreateEvidenceInputDto[];
 }

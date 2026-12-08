@@ -18,6 +18,11 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
+  @Get('ledger-report')
+  getLedgerReport() {
+    return this.adminService.getLedgerReport();
+  }
+
   @Get('users')
   getAllUsers(@Query('page') page?: string, @Query('limit') limit?: string) {
     return this.adminService.getAllUsers(

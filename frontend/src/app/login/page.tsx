@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, apiError } from '@/lib/api';
 import { ShieldCheck, Lock, Mail, ArrowRight, Sparkles, Building, UserCheck } from 'lucide-react';
 
 export default function LoginPage() {
@@ -21,20 +21,26 @@ export default function LoginPage() {
       const res = await api.login(email, password);
       const user = res.user;
       localStorage.setItem('impacttrack_token', res.token);
+      localStorage.setItem('ngo_impact_token', res.token);
       localStorage.setItem('impacttrack_user', JSON.stringify(user));
       localStorage.setItem('ngo_impact_user', JSON.stringify(user));
       window.dispatchEvent(new Event('storage'));
 
       // Redirect based on role
-      if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
+      const next = new URLSearchParams(window.location.search).get('next');
+      if (next === '/checkout' && user.role !== 'NGO_ADMIN') {
+        router.push('/checkout');
+      } else if (next && /^\/track\/IMP-[A-Z0-9-]{1,64}$/.test(next)) {
+        router.push(next);
+      } else if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
         router.push('/dashboard/admin');
-      } else if (user.role === 'NGO_ADMIN' || user.role === 'NGO') {
+      } else if (user.role === 'NGO_ADMIN') {
         router.push('/dashboard/ngo');
       } else {
         router.push('/dashboard/donor');
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || 'Invalid email or password');
+    } catch (error) {
+      setError(apiError(error, 'Unable to sign in. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -50,33 +56,20 @@ export default function LoginPage() {
       const res = await api.login(demoEmail, demoPass);
       const user = res.user;
       localStorage.setItem('impacttrack_token', res.token);
+      localStorage.setItem('ngo_impact_token', res.token);
       localStorage.setItem('impacttrack_user', JSON.stringify(user));
       localStorage.setItem('ngo_impact_user', JSON.stringify(user));
       window.dispatchEvent(new Event('storage'));
 
       if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
         router.push('/dashboard/admin');
-      } else if (user.role === 'NGO_ADMIN' || user.role === 'NGO') {
+      } else if (user.role === 'NGO_ADMIN') {
         router.push('/dashboard/ngo');
       } else {
         router.push('/dashboard/donor');
       }
-    } catch (err: any) {
-      // Fallback demo login simulation if API offline
-      const mockUser = {
-        id: 'demo_user',
-        email: demoEmail,
-        name: demoEmail.includes('admin') ? 'System Auditor' : demoEmail.includes('shiksha') ? 'Dr. Sunita Sharma' : 'Rohit Mehta',
-        role: demoEmail.includes('admin') ? 'ADMIN' : demoEmail.includes('shiksha') ? 'NGO_ADMIN' : 'DONOR',
-      };
-      localStorage.setItem('impacttrack_token', 'demo_jwt_token_2026');
-      localStorage.setItem('impacttrack_user', JSON.stringify(mockUser));
-      localStorage.setItem('ngo_impact_user', JSON.stringify(mockUser));
-      window.dispatchEvent(new Event('storage'));
-
-      if (mockUser.role === 'ADMIN') router.push('/dashboard/admin');
-      else if (mockUser.role === 'NGO_ADMIN') router.push('/dashboard/ngo');
-      else router.push('/dashboard/donor');
+    } catch (error) {
+      setError(apiError(error, 'Demo sign-in is unavailable.'));
     } finally {
       setLoading(false);
     }
@@ -97,6 +90,7 @@ export default function LoginPage() {
         </div>
 
         {/* 1-Click Demo Logins for Quick Testing */}
+        {process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true' && (
         <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 space-y-2.5">
           <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -129,9 +123,10 @@ export default function LoginPage() {
             </button>
           </div>
         </div>
+        )}
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+          <div role="alert" className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
             {error}
           </div>
         )}
@@ -139,12 +134,14 @@ export default function LoginPage() {
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="login-email" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
               Email Address
             </label>
             <div className="relative">
               <input
+                id="login-email"
                 type="email"
+                autoComplete="username"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -156,12 +153,14 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="login-password" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
               Password
             </label>
             <div className="relative">
               <input
+                id="login-password"
                 type="password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

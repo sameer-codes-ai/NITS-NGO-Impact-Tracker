@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { Prisma } from '@prisma/client';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -33,9 +34,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
           message = 'Validation failed';
         }
       }
+    } else if (exception instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2025', 'P2034'].includes(exception.code)) {
+      status = HttpStatus.CONFLICT;
+      message = 'The record changed or already exists. Refresh and try again.';
     } else if (exception instanceof Error) {
-      message = exception.message;
+      // Log the real error internally but never expose internal details to client
       this.logger.error(`Unhandled exception: ${exception.message}`, exception.stack);
+      // Keep message as generic 'Internal server error' (already set above)
     }
 
     response.status(status).json({

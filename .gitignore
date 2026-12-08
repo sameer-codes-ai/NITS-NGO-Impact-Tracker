@@ -21,6 +21,7 @@ out/
 .env.production.local
 *.env
 !.env.example
+.credentials.local*
 
 # Logs
 npm-debug.log*

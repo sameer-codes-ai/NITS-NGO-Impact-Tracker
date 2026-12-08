@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsEmail, IsOptional, IsArray } from 'class-validator';
+import { IsNotEmpty, IsString, IsEmail, IsOptional, IsArray, IsUrl, ArrayMaxSize, Matches, MaxLength } from 'class-validator';
 
 export class CreateNgoDto {
   @IsNotEmpty()
@@ -7,6 +7,8 @@ export class CreateNgoDto {
 
   @IsNotEmpty()
   @IsString()
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @MaxLength(100)
   slug: string;
 
   @IsNotEmpty()
@@ -43,5 +45,7 @@ export class CreateNgoDto {
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(10)
+  @IsUrl({ protocols: ['https'], require_protocol: true }, { each: true })
   verificationDocuments?: string[];
 }

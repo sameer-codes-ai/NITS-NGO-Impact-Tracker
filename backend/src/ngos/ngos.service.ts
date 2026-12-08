@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateNgoDto } from './dto/create-ngo.dto';
 import { NGOVerificationStatus, NGOMemberRole, UserRole } from '@prisma/client';
+import { publicNgo, publicNgoFields } from '../common/public-visibility';
 
 @Injectable()
 export class NgosService {
@@ -11,34 +12,32 @@ export class NgosService {
     private auditService: AuditService,
   ) {}
 
-  async findAll(status?: NGOVerificationStatus) {
-    const where: any = {};
-    if (status) {
-      where.verificationStatus = status;
-    } else {
-      where.verificationStatus = NGOVerificationStatus.VERIFIED;
-    }
-
+  async findAll() {
     return this.prisma.nGO.findMany({
-      where,
-      include: {
+      where: publicNgo,
+      select: {
+        ...publicNgoFields,
         _count: {
-          select: { projects: true, donations: true },
+          select: { projects: { where: { status: 'ACTIVE' } }, donations: { where: { status: 'SUCCESS' } } },
         },
       },
       orderBy: { createdAt: 'desc' },
     });
   }
 
+  findPending() {
+    return this.prisma.nGO.findMany({
+      where: { verificationStatus: NGOVerificationStatus.PENDING },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+    });
+  }
+
   async findBySlug(slug: string) {
     const ngo = await this.prisma.nGO.findUnique({
-      where: { slug },
-      include: {
-        members: {
-          include: {
-            user: { select: { id: true, name: true, email: true, profileImageUrl: true } },
-          },
-        },
+      where: { slug, ...publicNgo },
+      select: {
+        ...publicNgoFields,
         projects: {
           where: { status: 'ACTIVE' },
           include: {
@@ -51,6 +50,16 @@ export class NgosService {
 
     if (!ngo) throw new NotFoundException(`NGO '${slug}' not found`);
     return ngo;
+  }
+
+  async findMine(userId: string, role: UserRole) {
+    if (role === UserRole.ADMIN || role === UserRole.SUPER_ADMIN) {
+      return this.prisma.nGO.findMany({ orderBy: { createdAt: 'desc' } });
+    }
+    return this.prisma.nGO.findMany({
+      where: { members: { some: { userId, role: { in: [NGOMemberRole.OWNER, NGOMemberRole.ADMIN] } } } },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async register(userId: string, dto: CreateNgoDto) {
@@ -95,43 +104,43 @@ export class NgosService {
       });
 
       // Upgrade user role to NGO_ADMIN if currently DONOR
-      await tx.user.update({
-        where: { id: userId },
+      await tx.user.updateMany({
+        where: { id: userId, role: UserRole.DONOR },
         data: { role: UserRole.NGO_ADMIN },
       });
 
+      await this.auditService.log({
+        actorId: userId, entityType: 'NGO', entityId: createdNgo.id, action: 'REGISTER_NGO',
+        newValue: { name: createdNgo.name, registrationNumber: createdNgo.registrationNumber },
+      }, tx);
       return createdNgo;
-    });
-
-    await this.auditService.log({
-      actorId: userId,
-      entityType: 'NGO',
-      entityId: ngo.id,
-      action: 'REGISTER_NGO',
-      newValue: { name: ngo.name, registrationNumber: ngo.registrationNumber },
     });
 
     return ngo;
   }
 
   async verifyNGO(ngoId: string, adminId: string, status: NGOVerificationStatus) {
-    const ngo = await this.prisma.nGO.findUnique({ where: { id: ngoId } });
-    if (!ngo) throw new NotFoundException('NGO not found');
-
-    const updated = await this.prisma.nGO.update({
-      where: { id: ngoId },
-      data: { verificationStatus: status },
+    if (status === NGOVerificationStatus.PENDING) throw new BadRequestException('Choose a review outcome');
+    return this.prisma.$transaction(async (tx) => {
+      const ngo = await tx.nGO.findUnique({ where: { id: ngoId } });
+      if (!ngo) throw new NotFoundException('NGO not found');
+      if (ngo.verificationStatus === status) return ngo;
+      if (status === NGOVerificationStatus.VERIFIED && !ngo.verificationDocuments.some((url) => /^https:\/\//i.test(url))) {
+        throw new BadRequestException('A verification document is required before approval');
+      }
+      const updated = await tx.nGO.update({
+        where: { id: ngoId, verificationStatus: ngo.verificationStatus },
+        data: { verificationStatus: status },
+      });
+      await this.auditService.log({
+        actorId: adminId,
+        entityType: 'NGO',
+        entityId: ngoId,
+        action: `NGO_${status}`,
+        oldValue: { status: ngo.verificationStatus },
+        newValue: { status },
+      }, tx);
+      return updated;
     });
-
-    await this.auditService.log({
-      actorId: adminId,
-      entityType: 'NGO',
-      entityId: ngoId,
-      action: status === NGOVerificationStatus.VERIFIED ? 'VERIFY_NGO' : 'REJECT_NGO',
-      oldValue: { status: ngo.verificationStatus },
-      newValue: { status },
-    });
-
-    return updated;
   }
 }

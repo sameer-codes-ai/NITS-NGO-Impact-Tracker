@@ -1,6 +1,6 @@
 # ImpactTrack — NGO Donation Allocation & Fund Transparency Platform
 
-> A production-architected web platform engineered to bring end-to-end transparency, itemized donor fund allocation, proof verification, and immutable audit tracking to non-profit donations.
+> A web platform for itemized donor fund allocation, published expense evidence, and NGO project tracking.
 
 ---
 
@@ -31,7 +31,7 @@ Donors often contribute to charities without knowing how their funds are spent o
 2. **Transparent Fund Lifecycle**: Every donation is issued an audit tracking ID (`IMP-2026-XXXXX`) mapping fund movements across 5 clear lifecycle stages.
 3. **Verified Proof Gallery**: NGOs upload vendor invoices, delivery photos, and receipts which are audited by system admins before fund release.
 4. **Admin Manual Payment Portal**: Record offline cash, cheque, and bank donations with instant ledger updates.
-5. **Immutable Audit Trail**: Append-only event logs for all administrative actions and fund releases.
+5. **Audit Trail**: Application audit records for financial and administrative actions.
 
 ---
 
@@ -51,7 +51,7 @@ Donors often contribute to charities without knowing how their funds are spent o
 ### 3. Admin Financial & Audit Console (`/dashboard/admin`)
 - **Manual Payment Portal**: Log offline cash, UPI, cheque, and bank transfers directly into the database.
 - **Proof Audit Queue**: Review and verify/reject uploaded NGO expense receipts and delivery photos.
-- **Immutable Audit Trail**: View append-only system action logs with timestamps and actor details.
+- **Audit Trail**: View system action logs with timestamps and actor details.
 
 ### 4. Interactive Project Transparency Hub (`/projects/:slug`)
 - Multi-tab breakdown:
@@ -106,7 +106,7 @@ All monetary fields use PostgreSQL `Decimal(12,2)` precision to eliminate floati
 - **`milestones`**: Project execution milestones and completion timestamps.
 - **`project_updates`**: NGO progress posts and photos.
 - **`donation_events`**: Chronological activity event stream for each donation.
-- **`audit_logs`**: Immutable append-only audit trail for administrative actions.
+- **`audit_logs`**: System audit records for administrative actions.
 - **`notifications`**: In-app user notifications.
 - **`project_followers`**: Bookmark & follow relation for projects.
 - **`chat_messages`**: Real-time project Q&A messages.
@@ -132,7 +132,7 @@ NITS--NGO-Impact-Tracker/
 │   │   └── seed.ts             # Comprehensive database seed script
 │   ├── src/
 │   │   ├── admin/              # Admin dashboard KPI & audit logs controller
-│   │   ├── audit/              # Immutable audit logging service
+│   │   ├── audit/              # Audit logging service
 │   │   ├── auth/               # JWT authentication & registration
 │   │   ├── causes/             # Cause category taxonomy
 │   │   ├── chat/               # Real-time WebSocket gateway & REST messages
@@ -153,7 +153,7 @@ NITS--NGO-Impact-Tracker/
 │   ├── src/
 │   │   ├── app/
 │   │   │   ├── cart/           # Itemized donation basket
-│   │   │   ├── checkout/       # 3-step checkout & simulated payment
+│   │   │   ├── checkout/       # Atomic pending contribution requests
 │   │   │   ├── dashboard/
 │   │   │   │   ├── admin/      # Admin manual portal & invoice audit queue
 │   │   │   │   ├── donor/      # Donor contribution history & receipts
@@ -164,7 +164,7 @@ NITS--NGO-Impact-Tracker/
 │   │   │   ├── layout.tsx
 │   │   │   └── page.tsx        # Homepage, discovery & cause filters
 │   │   ├── components/         # Navbar, Footer
-│   │   ├── lib/api.ts          # API client with offline fallback seed
+│   │   ├── lib/api.ts          # Typed API client
 │   │   └── types/index.ts      # TypeScript interfaces
 │   └── package.json
 │
@@ -177,7 +177,7 @@ NITS--NGO-Impact-Tracker/
 ## ⚡ Getting Started & How to Run
 
 ### Prerequisites
-- **Node.js**: v18+ (tested on Node 20 / 24)
+- **Node.js**: 24 LTS recommended (used by CI)
 - **npm** or **yarn** / **pnpm**
 - A **PostgreSQL database** (or free Supabase project)
 
@@ -194,8 +194,9 @@ NITS--NGO-Impact-Tracker/
 2. Configure environment variables in `backend/.env`:
    ```env
    DATABASE_URL="postgresql://postgres.[PROJECT_REF]:[PASSWORD]@[POOLER_HOST]:5432/postgres"
-   JWT_SECRET="impacttrack-super-secure-jwt-secret-key-2026"
+   JWT_SECRET="<unique, high-entropy secret>"
    PORT=5000
+   CORS_ORIGINS="http://localhost:3000"
    ```
 
 ---
@@ -207,7 +208,7 @@ NITS--NGO-Impact-Tracker/
    npx prisma db push
    ```
 
-2. Populate the database with realistic test data (Causes, NGOs, Projects, Expenses, Invoices, Donations, Audit Trail):
+2. For an empty, disposable development database, set `ALLOW_DEMO_SEED=1` in `backend/.env` and optionally seed the sample records:
    ```bash
    npx prisma db seed
    ```
@@ -246,6 +247,8 @@ NITS--NGO-Impact-Tracker/
 
 ### 🔑 Default Test Credentials
 
+These accounts are for a disposable demo database. One-click login is available only in development with `NEXT_PUBLIC_ENABLE_DEMO_LOGIN=true`. If a shared database was seeded with these credentials, rotate or disable those accounts before using it for real data.
+
 | Role | Email | Password | Access / Features |
 |:-----|:------|:---------|:------------------|
 | **System Admin** | `admin@impacttrack.org` | `admin123` | Access to `/dashboard/admin`, manual cash entry portal, expense verification queue, and immutable audit logs |
@@ -266,17 +269,36 @@ NITS--NGO-Impact-Tracker/
 | `GET` | `/api/projects` | Public | Discover active initiatives (filters: `causeSlug`, `search`, `page`) |
 | `GET` | `/api/projects/:slug` | Public | Detailed project data with budget categories & milestones |
 | `GET` | `/api/projects/:idOrSlug/transparency` | Public | Aggregated transparency metrics & expense breakdowns |
-| `POST` | `/api/donations/checkout` | Public / JWT | Submit donation allocation intent |
+| `POST` | `/api/donations/checkout/batch` | Donor / Admin | Save an idempotent cart of pending contribution requests |
+| `GET` | `/api/donations/pending` | Admin | List pending requests for external payment reconciliation |
+| `PATCH` | `/api/donations/:id/settlement` | Admin | Record a reconciled external payment, close an unpaid request, or record a completed refund |
 | `POST` | `/api/donations/manual` | Admin | Manually record cash/bank donation with instant receipt |
 | `GET` | `/api/donations/track/:receiptNumber` | Public | Retrieve public transparent fund lifecycle timeline |
 | `GET` | `/api/donations/my-donations` | JWT | Get donor contribution history |
 | `POST` | `/api/expenses` | NGO / Admin | Log project expenditure with proof attachments |
 | `PATCH` | `/api/expenses/:id/verify` | Admin | Verify vendor invoices and update project utilized meters |
 | `GET` | `/api/admin/dashboard` | Admin | Platform stats, fund totals, and recent audit logs |
-| `GET` | `/api/admin/audit-logs` | Admin | Query immutable system audit logs |
+| `GET` | `/api/admin/audit-logs` | Admin | Query system audit records |
+| `GET` | `/api/admin/ledger-report` | Admin | Compare stored balances with confirmed allocations and verified expenses |
 | `GET` | `/api/chat/project/:projectId/messages` | Public | Load project Q&A discussion history |
 
 ---
+
+## Contribution settlement and reconciliation
+
+Checkout groups the cart into one payment request per NGO. A single request can fund several projects from that NGO. Donors arrange a separate payment with each NGO using the displayed subtotal. Under **Admin → Transactions**, reconcile each request with its external reference and exact received amount. The API records settlement, allocations, and the audit entry together. Use **Record offline payment** for a payment without a prior request. Refunds are recorded after they occur externally, and the API rejects a refund if reversing its allocation would make the funding category underfunded.
+
+Use **Admin → Ledger report** to find differences between stored balances and ledger records. Review historical payments against original payment evidence and enter the verified reference and amount. Verification records the administrator and preserves existing balances. Investigate entries with missing payment evidence or incorrect balances before release. Older tracking IDs require sign-in and access to the contribution.
+
+NGOs can attach HTTPS links to expenses. To enable direct uploads, configure `SUPABASE_EVIDENCE_URL`, `SUPABASE_EVIDENCE_BUCKET` and the legacy server-only `SUPABASE_EVIDENCE_SERVICE_ROLE_KEY` in the backend. Use a [private Supabase bucket](https://supabase.com/docs/guides/storage/buckets/fundamentals) with a 5 MB limit and PDF, JPEG, and PNG enabled. The app serves verified files on published projects through a checked download endpoint. Use redacted copies for evidence that can be published. NGO registration documents are reviewed separately through the restricted admin queue.
+
+## Production release checks
+
+- Set `NODE_ENV=production`, generate a random `JWT_SECRET` of at least 32 bytes, and specify the deployed frontend's HTTPS origin in `CORS_ORIGINS`. The production API refuses to start when known demo credentials are active.
+- The API rate limiter runs per process. Apply shared limits at the ingress for deployments with multiple replicas and restrict direct access to the API service. Set `TRUST_PROXY_HOPS` to the exact number of trusted hops only when all traffic goes through that fixed path.
+- The backend connects directly to PostgreSQL. Disable public Data API access for app tables and check that the Supabase browser roles and `PUBLIC` have no direct grants. Confirm evidence bucket policies give browser roles no direct access to this bucket. [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api)
+- With the target environment supplied to the backend, run `npm run release:check`. It checks deployment settings, table grants, demo credentials, and configured bucket metadata using read-only queries or requests. Review any historic ledger exceptions using actual payment records.
+- Run the release workflow on the candidate and verify checkout, payment reconciliation, and the donor, NGO, and administrator workspaces in a staging browser before publishing. The CI integration test starts the production API against disposable PostgreSQL and exercises the settlement flow.
 
 ## 🧪 Verification & Build Commands
 
@@ -285,7 +307,8 @@ To verify both applications before deployment or submission:
 ### 1. Backend Typecheck & Build
 ```bash
 cd backend
-npx tsc
+npm run build
+npm test
 ```
 *(Expected output: 0 errors)*
 
@@ -293,8 +316,8 @@ npx tsc
 ```bash
 cd frontend
 npm run build
+npm run lint
 ```
-*(Expected output: 10 static & dynamic routes compiled with 0 errors)*
 
 ---
 

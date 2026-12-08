@@ -1,353 +1,160 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { processCheckout } from '@/lib/api';
-import { DonationCartItem, Donation } from '@/types';
-import { ShieldCheck, CheckCircle2, CreditCard, QrCode, Lock, ArrowRight, Sparkles, Copy, ExternalLink, HeartHandshake, ChevronLeft } from 'lucide-react';
+import { apiClient, apiError } from '@/lib/api';
+import { useAuth } from '@/lib/useAuth';
+import { formatINR, toPaise } from '@/lib/money';
+import type { CheckoutReceipt, DonationCartItem, PaymentMethod } from '@/types';
+
+const cartKey = 'ngo_impact_cart';
+const methodLabels = { BANK_TRANSFER: 'Bank transfer', UPI: 'UPI', CASH: 'Cash', CHEQUE: 'Cheque' };
+const control = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-emerald-400';
+type CheckoutResult = CheckoutReceipt & { ngo: { id: string; name: string; slug: string } };
 
 export default function CheckoutPage() {
-  const router = useRouter();
-  const [cartItems, setCartItems] = useState<DonationCartItem[]>([]);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1); // 1: Review, 2: Donor Info, 3: Payment, 4: Success
-
-  // Form State
-  const [donorName, setDonorName] = useState('');
-  const [donorEmail, setDonorEmail] = useState('');
-  const [isAnonymous, setIsAnonymous] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'NETBANKING' | 'CASH'>('UPI');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [completedDonation, setCompletedDonation] = useState<Donation | null>(null);
+  const { user, loading, error: sessionError } = useAuth();
+  const [items, setItems] = useState<DonationCartItem[] | null>(null);
+  const [method, setMethod] = useState<keyof typeof methodLabels>('BANK_TRANSFER');
+  const [anonymous, setAnonymous] = useState(false);
+  const [receipts, setReceipts] = useState<CheckoutResult[]>([]);
+  const [cartSnapshot, setCartSnapshot] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const savedCart = localStorage.getItem('ngo_impact_cart');
-    if (savedCart) {
+    const readCart = () => {
       try {
-        const parsed = JSON.parse(savedCart);
-        if (!parsed.length) router.push('/cart');
-        setCartItems(parsed);
-      } catch (e) {
-        router.push('/cart');
+        const snapshot = localStorage.getItem(cartKey);
+        const stored: unknown = JSON.parse(snapshot ?? '[]');
+        setCartSnapshot(snapshot);
+        setItems(Array.isArray(stored) ? stored : []);
+      } catch {
+        setItems([]);
+        setError('Your saved cart could not be read. Open the cart and review its contents.');
       }
-    } else {
-      router.push('/cart');
-    }
+    };
+    const timer = window.setTimeout(readCart, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-    const savedUser = localStorage.getItem('impacttrack_user') || localStorage.getItem('ngo_impact_user');
-    if (savedUser) {
-      try {
-        const u = JSON.parse(savedUser);
-        setDonorName(u.name || '');
-        setDonorEmail(u.email || '');
-      } catch (e) {}
-    }
-  }, [router]);
+  const groups = new Map<string, { name: string; items: DonationCartItem[]; amount: number }>();
+  for (const item of items ?? []) {
+    const group = groups.get(item.ngoId) ?? { name: item.ngoName, items: [], amount: 0 };
+    group.items.push(item);
+    group.amount += item.allocations.reduce((sum, allocation) => sum + toPaise(allocation.amount), 0);
+    groups.set(item.ngoId, group);
+  }
+  const subtotal = [...groups.values()].reduce((sum, group) => sum + group.amount, 0);
+  const exceedsLimits = groups.size > 20 || [...groups.values()].some(({ items }) =>
+    items.reduce((count, item) => count + item.allocations.length, 0) > 40);
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.totalAmount, 0);
-
-  const handlePayNow = async () => {
-    setIsProcessing(true);
-
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !items?.length || busy || exceedsLimits) return;
+    setBusy(true);
+    setError('');
     try {
-      const methodMap: Record<string, string> = { CARD: 'ONLINE', NETBANKING: 'BANK_TRANSFER', UPI: 'UPI', CASH: 'CASH' };
-      let lastResult = null;
-
-      for (const item of cartItems) {
-        const pId = item.projectId || item.project?.id || 'p1';
-        const nId = item.ngoId || item.project?.ngoId || 'ngo1';
-
-        const payload = {
-          projectId: pId,
-          ngoId: nId,
-          allocations: item.allocations.map((a) => ({
-            allocationCategoryId: a.fundingCategoryId || a.allocationCategoryId,
-            amount: a.amount,
-          })),
-          totalAmount: item.totalAmount,
-          donorName: isAnonymous ? 'Anonymous Donor' : donorName || 'Valued Supporter',
-          donorEmail: donorEmail || 'donor@example.com',
-          isAnonymous,
-          paymentMethod: methodMap[paymentMethod] || paymentMethod,
+      const donations = [...groups].map(([ngoId, { items, amount }]) => {
+        const allocations = items.flatMap((item) => item.allocations.map((allocation) => ({
+          projectId: item.projectId,
+          fundingCategoryId: allocation.fundingCategoryId || allocation.allocationCategoryId || '',
+          amount: allocation.amount,
+        })));
+        return {
+          ngoId,
+          allocations,
+          totalAmount: amount / 100,
+          paymentMethod: method satisfies PaymentMethod,
+          isAnonymous: anonymous,
         };
-
-        lastResult = await processCheckout(payload);
+      });
+      const bytes = new TextEncoder().encode(JSON.stringify([user.id, donations]));
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      const storageKey = `impacttrack_checkout_${fingerprint}`;
+      if (localStorage.getItem(cartKey) !== cartSnapshot) {
+        setError('Your cart changed in another tab. Reopen checkout from the cart to review it.');
+        return;
       }
-
-      setCompletedDonation(lastResult);
-
-      // Clear Cart
-      localStorage.removeItem('ngo_impact_cart');
+      const requestId = localStorage.getItem(storageKey) ?? crypto.randomUUID();
+      localStorage.setItem(storageKey, requestId);
+      const result = await apiClient.post<CheckoutResult[]>('/donations/checkout/batch', { requestId, donations });
+      setReceipts(result.data);
+      if (localStorage.getItem(cartKey) === cartSnapshot) localStorage.removeItem(cartKey);
+      localStorage.removeItem(storageKey);
       window.dispatchEvent(new Event('storage'));
-
-      setIsProcessing(false);
-      setStep(4);
-    } catch (err) {
-      setIsProcessing(false);
-      alert('Payment execution failed. Please try again.');
+    } catch (cause) {
+      setError(apiError(cause, 'The contribution request could not be saved. Retry with the same cart and details.'));
+    } finally {
+      setBusy(false);
     }
-  };
-
-  const receiptCode = completedDonation?.receiptNumber || completedDonation?.trackingNumber || 'IMP-2026-10042';
+  }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      {/* Step Header Indicator */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-6">
-        {[
-          { num: 1, label: 'Review Allocation' },
-          { num: 2, label: 'Donor Details' },
-          { num: 3, label: 'Payment Method' },
-        ].map((s) => (
-          <div key={s.num} className="flex items-center gap-2">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
-                step === s.num
-                  ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                  : step > s.num
-                  ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                  : 'bg-slate-900 text-slate-500 border border-slate-800'
-              }`}
-            >
-              {step > s.num ? <CheckCircle2 className="w-4 h-4" /> : s.num}
-            </div>
-            <span className={`text-xs font-semibold hidden sm:inline ${step === s.num ? 'text-white' : 'text-slate-400'}`}>
-              {s.label}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* STEP 1: REVIEW */}
-      {step === 1 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
-          <h2 className="text-xl font-bold text-white">Step 1: Review Donation Allocation</h2>
-
-          <div className="space-y-4">
-            {cartItems.map((item, idx) => {
-              const pId = item.projectId || item.project?.id || `proj_${idx}`;
-              const title = item.projectTitle || item.project?.title || 'Selected Initiative';
-              const ngo = item.ngoName || item.project?.ngo?.name || 'Partner NGO';
-
-              return (
-                <div key={pId} className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-bold text-sm text-white">{title}</h4>
-                      <p className="text-xs text-slate-400">NGO: {ngo}</p>
-                    </div>
-                    <span className="text-base font-extrabold text-emerald-400">₹{item.totalAmount.toLocaleString('en-IN')}</span>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs text-slate-300">
-                    {item.allocations.map((a, aIdx) => (
-                      <div key={a.allocationCategoryId || a.fundingCategoryId || aIdx} className="flex justify-between">
-                        <span>• {a.categoryName}:</span>
-                        <span className="font-semibold text-white">₹{a.amount.toLocaleString('en-IN')}</span>
-                      </div>
-                    ))}
-                  </div>
+    <section className="mx-auto max-w-3xl space-y-6 px-4 py-12 sm:px-6">
+      <Link href="/cart" className="text-sm text-emerald-300 underline">Back to cart</Link>
+      <h1 className="text-3xl font-bold">{receipts.length ? 'Contribution request saved' : 'Review your contribution'}</h1>
+      {error && <p role="alert" className="rounded-lg border border-rose-700 bg-rose-950/50 p-4 text-rose-200">{error}</p>}
+      {receipts.length > 0 ? (
+        <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <p className="text-slate-300">Contact each NGO to arrange one payment for the amount shown. Share your request reference with the NGO and keep the payment reference for reconciliation.</p>
+          <ul className="divide-y divide-slate-800">
+            {receipts.map((receipt) => (
+              <li key={receipt.id} className="flex flex-wrap justify-between gap-2 py-3">
+                <div className="min-w-0 space-y-1">
+                  <Link className="block text-emerald-300 underline" href={`/ngos/${encodeURIComponent(receipt.ngo.slug)}`}>{receipt.ngo.name}</Link>
+                  <Link className="block break-all text-sm text-slate-300 underline" href={`/track/${encodeURIComponent(receipt.receiptNumber)}`}>{receipt.receiptNumber}</Link>
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="flex justify-between items-baseline pt-4 border-t border-slate-800">
-            <span className="font-bold text-sm text-white">Total Contribution:</span>
-            <span className="text-2xl font-extrabold text-emerald-400">₹{subtotal.toLocaleString('en-IN')}</span>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-2">
-            <Link
-              href="/cart"
-              className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
-            >
-              Edit Basket
-            </Link>
-            <button
-              onClick={() => setStep(2)}
-              className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition-all flex items-center gap-1.5"
-            >
-              <span>Continue to Details</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+                <span>{formatINR(receipt.totalAmount)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-      )}
-
-      {/* STEP 2: DONOR DETAILS */}
-      {step === 2 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
-          <h2 className="text-xl font-bold text-white">Step 2: Donor & Tax Exemption Details</h2>
-
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-                Full Name (for 80G Tax Receipt)
-              </label>
-              <input
-                type="text"
-                disabled={isAnonymous}
-                value={donorName}
-                onChange={(e) => setDonorName(e.target.value)}
-                placeholder="e.g. Rahul Sharma"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-                Email Address (Receipt & Tracking Updates)
-              </label>
-              <input
-                type="email"
-                value={donorEmail}
-                onChange={(e) => setDonorEmail(e.target.value)}
-                placeholder="rahul@example.com"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div className="pt-2">
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isAnonymous}
-                  onChange={(e) => setIsAnonymous(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-700 text-emerald-500 focus:ring-emerald-500 bg-slate-950"
-                />
-                <span className="text-xs text-slate-300">Donate anonymously (Your name will not be shown publicly)</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex justify-between pt-4 border-t border-slate-800">
-            <button
-              onClick={() => setStep(1)}
-              className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
-            >
-              Back
-            </button>
-            <button
-              onClick={() => setStep(3)}
-              className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition-all flex items-center gap-1.5"
-            >
-              <span>Continue to Payment</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 3: PAYMENT METHOD */}
-      {step === 3 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
-          <h2 className="text-xl font-bold text-white">Step 3: Select Payment Method</h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { id: 'UPI', label: 'Instant UPI / QR Code', icon: QrCode, desc: 'Google Pay, PhonePe, Paytm' },
-              { id: 'CARD', label: 'Credit / Debit Card', icon: CreditCard, desc: 'Visa, MasterCard, RuPay' },
-              { id: 'NETBANKING', label: 'Net Banking', icon: Lock, desc: 'All Indian Major Banks' },
-              { id: 'CASH', label: 'Physical Cash / Offline Settlement', icon: HeartHandshake, desc: 'Admin cash collection & receipt' },
-            ].map((m) => {
-              const Icon = m.icon;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setPaymentMethod(m.id as any)}
-                  className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                    paymentMethod === m.id
-                      ? 'bg-emerald-950/40 border-emerald-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Icon className="w-5 h-5 text-emerald-400 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-xs text-white">{m.label}</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">{m.desc}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between text-xs">
-            <span className="text-slate-400">Total Contribution:</span>
-            <span className="text-lg font-bold text-emerald-400">₹{subtotal.toLocaleString('en-IN')}</span>
-          </div>
-
-          <div className="flex justify-between pt-4 border-t border-slate-800">
-            <button
-              onClick={() => setStep(2)}
-              className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
-            >
-              Back
-            </button>
-            <button
-              onClick={handlePayNow}
-              disabled={isProcessing}
-              className="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold rounded-xl text-xs transition-all flex items-center gap-2"
-            >
-              <Lock className="w-4 h-4" />
-              <span>{isProcessing ? 'Processing Donation...' : `Pay ₹${subtotal.toLocaleString('en-IN')} Securely`}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 4: SUCCESS CONFIRMATION */}
-      {step === 4 && completedDonation && (
-        <div className="bg-slate-900 border border-emerald-500/30 rounded-3xl p-8 sm:p-12 text-center space-y-6">
-          <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto text-emerald-400">
-            <Sparkles className="w-8 h-8" />
-          </div>
-
-          <div>
-            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Donation Successfully Received</span>
-            <h2 className="text-2xl font-extrabold text-white mt-1">Thank You, {completedDonation.donorName || 'Generous Donor'}!</h2>
-            <p className="text-xs text-slate-400 max-w-md mx-auto mt-2">
-              Your contribution of <strong className="text-white">₹{completedDonation.totalAmount.toLocaleString('en-IN')}</strong> has been allocated to the project.
-            </p>
-          </div>
-
-          {/* Tracking Box */}
-          <div className="bg-slate-950 border border-emerald-500/30 rounded-2xl p-6 max-w-md mx-auto space-y-3 text-left">
-            <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Unique Audit Tracking ID:</div>
-            <div className="flex items-center justify-between bg-slate-900 p-3 rounded-xl border border-slate-800">
-              <span className="font-mono text-lg font-bold text-emerald-400">{receiptCode}</span>
-              <button
-                onClick={() => navigator.clipboard.writeText(receiptCode)}
-                className="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 text-xs flex items-center gap-1"
-                title="Copy ID"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy</span>
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-400">
-              Use this tracking code anytime to inspect fund procurement, verified invoices, and milestone releases.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-            <Link
-              href={`/track/${receiptCode}`}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-6 py-3.5 rounded-xl text-xs shadow-md shadow-emerald-500/20 flex items-center gap-2"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Open Live Fund Tracker</span>
-            </Link>
-            <Link
-              href="/#causes"
-              className="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-6 py-3.5 rounded-xl border border-slate-700 text-xs"
-            >
-              Return to Homepage
-            </Link>
-          </div>
-        </div>
-      )}
-    </div>
+      ) : loading || !items ? <p role="status">Loading checkout…</p>
+        : sessionError ? <p role="alert">{sessionError}</p>
+          : !items.length ? <p>Your cart is empty. <Link href="/projects" className="text-emerald-300 underline">Explore projects</Link>.</p>
+            : (
+              <form onSubmit={submit} className="space-y-5 rounded-xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
+                <ul className="divide-y divide-slate-800">
+                  {[...groups].map(([ngoId, group]) => (
+                    <li key={ngoId} className="space-y-1 py-3">
+                      <div className="flex justify-between gap-3 font-semibold">
+                        <span>{group.name}</span>
+                        <span>{formatINR(group.amount / 100)}</span>
+                      </div>
+                      <ul className="space-y-1 text-sm text-slate-300">
+                        {group.items.map((item) => (
+                          <li key={item.projectId} className="flex justify-between gap-3">
+                            <span>{item.projectTitle}</span>
+                            <span>{formatINR(item.allocations.reduce((sum, allocation) => sum + toPaise(allocation.amount), 0) / 100)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+                <p className="flex justify-between border-t border-slate-800 pt-4 font-semibold"><span>Total requested</span><span>{formatINR(subtotal / 100)}</span></p>
+                <p className="text-sm text-slate-300">Checkout saves one contribution request per NGO. Arrange a separate payment with each organization. ImpactTrack will show funds as received after an administrator checks the payment reference.</p>
+                {exceedsLimits && <p role="alert">Checkout supports up to 20 NGOs and 40 allocations per NGO. Edit your cart to continue.</p>}
+                {!user ? <Link href="/login?next=/checkout" className="inline-block rounded-lg bg-emerald-400 px-4 py-2 font-semibold text-slate-950">Sign in to continue</Link>
+                  : user.role === 'NGO_ADMIN' ? <p role="status">Donor checkout requires a donor account.</p>
+                    : <>
+                      <label className="block space-y-1">
+                        <span className="text-sm font-medium">External payment method</span>
+                        <select className={control} value={method} onChange={(event) => setMethod(event.target.value as keyof typeof methodLabels)} disabled={busy}>
+                          {Object.entries(methodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </select>
+                      </label>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={anonymous} disabled={busy} onChange={(event) => setAnonymous(event.target.checked)} /> Give anonymously
+                      </label>
+                      <button disabled={busy || subtotal < 100 || exceedsLimits} type="submit" className="rounded-lg bg-emerald-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">
+                        {busy ? 'Saving request…' : 'Save contribution request'}
+                      </button>
+                    </>}
+              </form>
+            )}
+    </section>
   );
 }

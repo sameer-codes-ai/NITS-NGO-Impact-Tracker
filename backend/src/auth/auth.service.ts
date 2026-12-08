@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -6,16 +6,25 @@ import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { assertNoDemoCredentials } from './demo-credentials';
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private auditService: AuditService,
   ) {}
 
+  async onModuleInit() {
+    if (process.env.NODE_ENV === 'production') await assertNoDemoCredentials(this.prisma);
+  }
+
   async register(dto: RegisterDto) {
+    if (bcrypt.truncates(dto.password)) {
+      throw new BadRequestException('Password must fit within 72 UTF-8 bytes');
+    }
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
     });
@@ -114,15 +123,6 @@ export class AuthService {
             ngo: true,
           },
         },
-        donations: {
-          take: 5,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            allocations: {
-              include: { project: true, fundingCategory: true },
-            },
-          },
-        },
       },
     });
 
@@ -131,6 +131,16 @@ export class AuthService {
     }
 
     return user;
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const name = dto.name.trim();
+    if (!name) throw new BadRequestException('Enter your name');
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { name, ...(dto.phone !== undefined ? { phone: dto.phone?.trim() || null } : {}) },
+    });
+    return this.getProfile(userId);
   }
 
   private generateToken(userId: string, email: string, role: string): string {

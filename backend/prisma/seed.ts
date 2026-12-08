@@ -1,9 +1,27 @@
-import { PrismaClient, UserRole, NGOVerificationStatus, NGOMemberRole, ProjectStatus, DonationStatus, PaymentMethod, ExpenseStatus, EvidenceType, EvidenceStatus, MilestoneStatus, DonationEventType, NotificationType } from '@prisma/client';
+import { Prisma, PrismaClient, UserRole, NGOVerificationStatus, NGOMemberRole, ProjectStatus, DonationStatus, PaymentMethod, ExpenseStatus, EvidenceType, EvidenceStatus, MilestoneStatus, DonationEventType, NotificationType } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_SEED !== '1') {
+    throw new Error('Demo seeding requires ALLOW_DEMO_SEED=1 and a development database');
+  }
+  await prisma.$transaction(seed, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 60000 });
+}
+
+async function seed(prisma: Prisma.TransactionClient) {
+  const existingDonations = await prisma.donation.findMany({
+    where: { receiptNumber: { in: ['IMP-2026-10042', 'IMP-2026-10043'] } },
+    select: { id: true },
+  });
+  if (existingDonations.length === 2) {
+    console.log('Demo data is already present.');
+    return;
+  }
+  if (await prisma.project.count() || await prisma.donation.count()) {
+    throw new Error('Demo seed expects an empty project and donation ledger. Existing records were preserved.');
+  }
   console.log('🌱 Starting database seeding for ImpactTrack...');
 
   // 1. Create Causes
@@ -170,8 +188,8 @@ async function main() {
       description: 'Equipping rural village schools with interactive digital whiteboards, solar-powered tablets, and localized STEM learning software to bridge the rural-urban digital divide.',
       location: 'Varanasi District, Uttar Pradesh',
       fundingGoal: 500000.00,
-      amountRaised: 375000.00,
-      amountUtilized: 220000.00,
+      amountRaised: 15000.00,
+      amountUtilized: 10000.00,
       status: ProjectStatus.ACTIVE,
       coverImageUrl: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=800',
       targetBeneficiaries: '3,500 Primary School Students',
@@ -179,10 +197,10 @@ async function main() {
       endDate: new Date('2026-12-31'),
       fundingCategories: {
         create: [
-          { name: 'Hardware & Tablet Kits', description: 'Ruggedized Android tablets with pre-loaded NCERT curriculum', requiredAmount: 250000.00, allocatedAmount: 200000.00, utilizedAmount: 140000.00, unitCost: 5000.00, unitLabel: 'Per Student Tablet Kit' },
-          { name: 'Solar Power Backup & UPS', description: '500W rooftop solar panels and battery backup per classroom', requiredAmount: 120000.00, allocatedAmount: 95000.00, utilizedAmount: 50000.00, unitCost: 24000.00, unitLabel: 'Per Classroom Solar Setup' },
-          { name: 'Teacher STEM Training & Workshops', description: 'Certified interactive pedagogical training for 75 rural teachers', requiredAmount: 80000.00, allocatedAmount: 55000.00, utilizedAmount: 30000.00, unitCost: 1000.00, unitLabel: 'Per Teacher Training' },
-          { name: 'Project Logistics & Field Audit', description: 'Transportation of fragile screens and third-party transparency audits', requiredAmount: 50000.00, allocatedAmount: 25000.00, utilizedAmount: 0.00, unitCost: 1000.00, unitLabel: 'Per School Audit Visit' },
+          { name: 'Hardware & Tablet Kits', description: 'Ruggedized Android tablets with pre-loaded NCERT curriculum', requiredAmount: 250000.00, allocatedAmount: 10000.00, utilizedAmount: 7500.00, unitCost: 5000.00, unitLabel: 'Per Student Tablet Kit' },
+          { name: 'Solar Power Backup & UPS', description: '500W rooftop solar panels and battery backup per classroom', requiredAmount: 120000.00, allocatedAmount: 5000.00, utilizedAmount: 2500.00, unitCost: 24000.00, unitLabel: 'Per Classroom Solar Setup' },
+          { name: 'Teacher STEM Training & Workshops', description: 'Certified interactive pedagogical training for 75 rural teachers', requiredAmount: 80000.00, unitCost: 1000.00, unitLabel: 'Per Teacher Training' },
+          { name: 'Project Logistics & Field Audit', description: 'Transportation of fragile screens and third-party transparency audits', requiredAmount: 50000.00, unitCost: 1000.00, unitLabel: 'Per School Audit Visit' },
         ],
       },
       milestones: {
@@ -208,8 +226,8 @@ async function main() {
       description: 'Funding critical life-saving cardiac surgeries for infants born with Congenital Heart Disease (CHD) whose families earn less than $2/day.',
       location: 'Mumbai & Pune Hospitals, Maharashtra',
       fundingGoal: 800000.00,
-      amountRaised: 520000.00,
-      amountUtilized: 360000.00,
+      amountRaised: 20000.00,
+      amountUtilized: 0.00,
       status: ProjectStatus.ACTIVE,
       coverImageUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=800',
       targetBeneficiaries: '40 Children under age 12',
@@ -217,9 +235,9 @@ async function main() {
       endDate: new Date('2026-11-30'),
       fundingCategories: {
         create: [
-          { name: 'Operation Theatre & Surgeon Charges', description: 'Subsidized hospital OT, anesthesia, and lead surgeon procedural fee', requiredAmount: 480000.00, allocatedAmount: 320000.00, utilizedAmount: 220000.00, unitCost: 20000.00, unitLabel: 'Per Child OT Procedure' },
-          { name: 'ICU Post-Operative Care & Monitoring', description: '48-hour critical neonatal ICU monitoring, ventilator and nursing', requiredAmount: 200000.00, allocatedAmount: 130000.00, utilizedAmount: 90000.00, unitCost: 10000.00, unitLabel: 'Per Child ICU Recovery' },
-          { name: 'Follow-up Medicines & Nutritional Kits', description: '6 months of specialized cardiac medications and high-protein nutrition', requiredAmount: 120000.00, allocatedAmount: 70000.00, utilizedAmount: 50000.00, unitCost: 3000.00, unitLabel: 'Per Patient Care Basket' },
+          { name: 'Operation Theatre & Surgeon Charges', description: 'Subsidized hospital OT, anesthesia, and lead surgeon procedural fee', requiredAmount: 480000.00, allocatedAmount: 20000.00, unitCost: 20000.00, unitLabel: 'Per Child OT Procedure' },
+          { name: 'ICU Post-Operative Care & Monitoring', description: '48-hour critical neonatal ICU monitoring, ventilator and nursing', requiredAmount: 200000.00, unitCost: 10000.00, unitLabel: 'Per Child ICU Recovery' },
+          { name: 'Follow-up Medicines & Nutritional Kits', description: '6 months of specialized cardiac medications and high-protein nutrition', requiredAmount: 120000.00, unitCost: 3000.00, unitLabel: 'Per Patient Care Basket' },
         ],
       },
       milestones: {
@@ -242,7 +260,7 @@ async function main() {
     data: {
       projectId: project1.id,
       fundingCategoryId: catHardware.id,
-      amount: 140000.00,
+      amount: 7500.00,
       description: 'Bulk procurement of 28 Android 11 educational tablets and rugged bumper cases',
       expenseDate: new Date('2026-03-25'),
       vendorName: 'TechVision Solutions Pvt Ltd',
@@ -275,7 +293,7 @@ async function main() {
     data: {
       projectId: project1.id,
       fundingCategoryId: catSolar.id,
-      amount: 50000.00,
+      amount: 2500.00,
       description: 'Installation of 2 rooftop solar inverter kits at remote schools with frequent power outages',
       expenseDate: new Date('2026-04-12'),
       vendorName: 'Surya Shakti Clean Energy Ltd',
@@ -366,7 +384,7 @@ async function main() {
       recordedById: admin.id,
       allocations: {
         create: [
-          { projectId: project2.id, fundingCategoryId: project2.fundingCategories[0].id, amount: 20000.00 },
+          { projectId: project2.id, fundingCategoryId: project2.fundingCategories.find((category) => category.name === 'Operation Theatre & Surgeon Charges')!.id, amount: 20000.00 },
         ],
       },
       events: {
@@ -386,7 +404,7 @@ async function main() {
       { actorId: admin.id, entityType: 'NGO', entityId: shikshaNGO.id, action: 'VERIFY_NGO', newValue: { verificationStatus: 'VERIFIED' } },
       { actorId: admin.id, entityType: 'Project', entityId: project1.id, action: 'APPROVE_PROJECT', newValue: { status: 'ACTIVE' } },
       { actorId: admin.id, entityType: 'Donation', entityId: donation1.id, action: 'RECORD_DONATION', newValue: { receiptNumber: 'IMP-2026-10042', amount: 15000.00 } },
-      { actorId: admin.id, entityType: 'Expense', entityId: expense1.id, action: 'VERIFY_EXPENSE', newValue: { status: 'VERIFIED', amount: 140000.00 } },
+      { actorId: admin.id, entityType: 'Expense', entityId: expense1.id, action: 'VERIFY_EXPENSE', newValue: { status: 'VERIFIED', amount: 7500.00 } },
     ],
   });
   console.log('✅ Seeded Immutable Audit Trail Entries');

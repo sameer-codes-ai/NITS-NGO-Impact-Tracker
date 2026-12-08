@@ -7,17 +7,17 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
-    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "lint": "eslint src",
+    "test": "node --test test/*.test.cjs",
+    "test:watch": "node --test --watch test/*.test.cjs",
+    "test:cov": "node --test --experimental-test-coverage test/*.test.cjs",
+    "test:e2e": "node --test test/http.test.cjs",
+    "test:staging": "node --test test/staging.integration.cjs",
+    "release:check": "node test/release-preflight.cjs"
   },
   "dependencies": {
     "@nestjs/config": "^4.0.4",
@@ -35,31 +35,18 @@
     "prisma": "6.8.2",
     "socket.io": "^4.8.3"
   },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
-    },
-    "collectCoverageFrom": [
-      "**/*.(t|j)s"
-    ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
-  },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed.ts"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
     "@nestjs/cli": "^11.0.24",
     "@types/express": "^5.0.6",
     "@types/node": "^26.4.0",
+    "eslint": "9.39.5",
+    "globals": "14.0.0",
     "ts-node": "^10.9.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "8.67.0"
   }
 }

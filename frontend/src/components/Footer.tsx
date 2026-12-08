@@ -19,7 +19,7 @@ export default function Footer() {
             </p>
             <div className="flex items-center gap-2 text-xs text-emerald-400 font-semibold bg-emerald-950/40 border border-emerald-800/40 px-3 py-1.5 rounded-lg w-fit">
               <ShieldCheck className="w-4 h-4" />
-              <span>100% Verified Evidence & Audit Trails</span>
+              <span>Published evidence and tracking</span>
             </div>
           </div>
 
@@ -50,9 +50,9 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-4">Transparency Score</h4>
+            <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-4">Project transparency</h4>
             <p className="text-xs leading-relaxed text-slate-400 mb-3">
-              Every NGO project receives a dynamic transparency score calculated from invoice evidence uploads, milestone updates, and prompt financial reporting.
+              Review published expenses, supporting evidence, milestones, and updates on each project.
             </p>
             <div className="flex items-center gap-1.5 text-xs text-slate-300">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -65,7 +65,7 @@ export default function Footer() {
             <div className="space-y-2 text-xs">
               <div className="flex items-center gap-2 text-slate-300">
                 <Lock className="w-3.5 h-3.5 text-teal-400" />
-                <span>Next.js 14 + NestJS + Supabase PostgreSQL</span>
+                <span>Next.js 16 + NestJS 11 + Supabase PostgreSQL</span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <FileText className="w-3.5 h-3.5 text-emerald-400" />
@@ -78,9 +78,8 @@ export default function Footer() {
         <div className="pt-8 border-t border-slate-900 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>© 2026 NITS-NGO-Impact-Tracker. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <span>Privacy Policy</span>
-            <span>NGO Verification Guidelines</span>
-            <span>Terms of Service</span>
+            <Link href="/about" className="hover:text-emerald-300">About</Link>
+            <Link href="/how-it-works" className="hover:text-emerald-300">How it works</Link>
           </div>
         </div>
       </div>

@@ -2,65 +2,90 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { UserRole } from '@/types';
+import { isAxiosError } from 'axios';
+import { apiClient } from '@/lib/api';
+import type { UserRole } from '@/types';
 
-interface AuthUser {
+export interface AuthUser {
   id: string;
   name: string;
   email: string;
   role: UserRole;
+  phone?: string;
 }
 
-interface UseAuthOptions {
+interface Session {
+  user: AuthUser | null;
+  loading: boolean;
+  error?: string;
+}
+
+const anonymous: Session = { user: null, loading: false };
+const storageKeys = ['impacttrack_token', 'impacttrack_user', 'ngo_impact_token', 'ngo_impact_user'];
+
+export function useAuth({ requiredRoles, redirectTo = '/login' }: {
   requiredRoles?: UserRole[];
   redirectTo?: string;
-}
-
-export function useAuth(options: UseAuthOptions = {}) {
-  const { requiredRoles, redirectTo = '/login' } = options;
+} = {}) {
   const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [authorized, setAuthorized] = useState(false);
+  const [session, setSession] = useState<Session>({ user: null, loading: true });
+  const roleKey = requiredRoles?.join(',') ?? '';
 
   useEffect(() => {
-    const raw = localStorage.getItem('impacttrack_user');
-    if (!raw) {
-      setLoading(false);
-      if (requiredRoles) router.replace(redirectTo);
-      return;
-    }
-
-    try {
-      const parsed: AuthUser = JSON.parse(raw);
-      setUser(parsed);
-
-      if (requiredRoles && requiredRoles.length > 0) {
-        const hasRole = requiredRoles.includes(parsed.role);
-        setAuthorized(hasRole);
-        if (!hasRole) router.replace('/');
-      } else {
-        setAuthorized(true);
+    let active = true;
+    let controller: AbortController | undefined;
+    async function refresh() {
+      controller?.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      try {
+        const token = localStorage.getItem('impacttrack_token');
+        if (!token) {
+          if (active) setSession(anonymous);
+          return;
+        }
+        const { data } = await apiClient.get<AuthUser>('/auth/me', { signal });
+        if (!active || signal.aborted) return;
+        localStorage.setItem('impacttrack_user', JSON.stringify(data));
+        setSession({ user: data, loading: false });
+      } catch (error) {
+        if (!active || signal.aborted) return;
+        if (isAxiosError(error) && error.response?.status === 401) {
+          storageKeys.forEach((key) => localStorage.removeItem(key));
+          setSession(anonymous);
+          window.dispatchEvent(new Event('storage'));
+        } else {
+          setSession({ ...anonymous, error: 'We could not verify your session. Refresh to try again.' });
+        }
       }
-    } catch {
-      setLoading(false);
-      if (requiredRoles) router.replace(redirectTo);
-      return;
     }
+    const timer = window.setTimeout(refresh, 0);
+    function onStorage(event: Event) {
+      const key = (event as StorageEvent).key;
+      if (!key || key === 'impacttrack_token') void refresh();
+    }
+    window.addEventListener('storage', onStorage);
+    return () => {
+      active = false;
+      controller?.abort();
+      window.clearTimeout(timer);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
 
-    setLoading(false);
-  }, [requiredRoles, redirectTo, router]);
+  const authorized = Boolean(session.user && (!roleKey || roleKey.split(',').includes(session.user.role)));
 
-  const logout = () => {
-    localStorage.removeItem('impacttrack_token');
-    localStorage.removeItem('impacttrack_user');
-    localStorage.removeItem('ngo_impact_token');
-    localStorage.removeItem('ngo_impact_user');
-    setUser(null);
-    setAuthorized(false);
+  useEffect(() => {
+    if (session.loading || session.error || !roleKey || authorized) return;
+    router.replace(session.user ? '/' : redirectTo);
+  }, [authorized, roleKey, router, session, redirectTo]);
+
+  function logout() {
+    storageKeys.forEach((key) => localStorage.removeItem(key));
+    setSession(anonymous);
     window.dispatchEvent(new Event('storage'));
     router.push('/login');
-  };
+  }
 
-  return { user, loading, authorized, logout };
+  return { ...session, authorized, logout };
 }

@@ -2,12 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { apiClient } from '@/lib/api';
-import { Building, ShieldCheck, FileText, CheckCircle2, ArrowRight, Upload } from 'lucide-react';
+import { api, apiClient, apiError } from '@/lib/api';
+import { Building, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export default function RegisterNGOPage() {
-  const router = useRouter();
   const [form, setForm] = useState({
     name: '',
     slug: '',
@@ -19,7 +17,7 @@ export default function RegisterNGOPage() {
     address: '',
     logoUrl: '',
     bannerUrl: '',
-    verificationDocuments: 'https://example.com/docs/80g-certificate.pdf',
+    verificationDocuments: '',
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -32,12 +30,18 @@ export default function RegisterNGOPage() {
     try {
       await apiClient.post('/ngos/register', {
         ...form,
-        slug: form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        verificationDocuments: [form.verificationDocuments],
+        slug: (form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')).replace(/^-+|-+$/g, ''),
+        verificationDocuments: form.verificationDocuments ? [form.verificationDocuments] : [],
       });
+      // A donor gains organization access as soon as the server creates membership.
+      const profile = await api.getProfile().catch(() => null);
+      if (profile) {
+        localStorage.setItem('impacttrack_user', JSON.stringify(profile));
+        window.dispatchEvent(new Event('storage'));
+      }
       setSuccess(true);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || 'Failed to submit NGO registration');
+    } catch (error) {
+      setError(apiError(error, 'Failed to submit NGO registration'));
     } finally {
       setLoading(false);
     }
@@ -66,10 +70,10 @@ export default function RegisterNGOPage() {
             </p>
             <div className="flex justify-center gap-4 pt-2">
               <Link
-                href="/dashboard/admin"
+                href="/dashboard/ngo"
                 className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs"
               >
-                View in Admin Verification Console &rarr;
+                Open NGO workspace &rarr;
               </Link>
               <Link
                 href="/"
@@ -133,7 +137,7 @@ export default function RegisterNGOPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                  Official Email *
+                  Public NGO contact email *
                 </label>
                 <input
                   type="email"
