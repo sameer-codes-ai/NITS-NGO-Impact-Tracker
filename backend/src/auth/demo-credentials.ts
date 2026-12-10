@@ -9,14 +9,19 @@ const demoAccounts = new Map([
   ['ananya.iyer@example.com', 'password123'],
 ]);
 
-export async function assertNoDemoCredentials(prisma: PrismaClient) {
+export async function hasActiveDemoCredentials(prisma: PrismaClient) {
   const accounts = await prisma.user.findMany({
     where: { email: { in: [...demoAccounts.keys()], mode: 'insensitive' } },
     select: { email: true, passwordHash: true },
   });
   for (const { email, passwordHash } of accounts) {
-    if (await compare(demoAccounts.get(email.toLowerCase())!, passwordHash)) {
-      throw new Error('Development seed credentials are active. Rotate or remove the demo accounts before release.');
-    }
+    if (await compare(demoAccounts.get(email.toLowerCase())!, passwordHash)) return true;
+  }
+  return false;
+}
+
+export async function assertNoDemoCredentials(prisma: PrismaClient) {
+  if (await hasActiveDemoCredentials(prisma)) {
+    throw new Error('Development seed credentials are active. Rotate or remove the demo accounts before release.');
   }
 }

@@ -1,56 +1,30 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Search, ArrowRight } from 'lucide-react';
+import { ArrowRight, ScanLine } from 'lucide-react';
 
 export default function TrackSearchPage() {
   const router = useRouter();
   const [trackingNumber, setTrackingNumber] = useState('');
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const reference = trackingNumber.trim().toUpperCase();
+    if (reference) router.push(`/track/${encodeURIComponent(reference)}`);
+  }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (trackingNumber.trim()) {
-      router.push(`/track/${encodeURIComponent(trackingNumber.trim().toUpperCase())}`);
-    }
-  };
-
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-8">
-      <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto shadow-xl">
-        <ShieldCheck className="w-8 h-8" />
-      </div>
-
-      <div>
-        <h1 className="text-3xl font-extrabold text-white">Track Your Donation Lifecycle</h1>
-        <p className="text-sm text-slate-400 max-w-md mx-auto mt-2 leading-relaxed">
-          Enter the tracking reference from your contribution request or receipt to see its status and project progress.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="max-w-md mx-auto flex items-center gap-2 bg-slate-900 border border-slate-800 p-2 rounded-2xl shadow-2xl">
-        <div className="relative flex-1">
-          <input
-            type="text"
-            aria-label="Tracking reference"
-            maxLength={70}
-            required
-            placeholder="Enter your tracking reference"
-            value={trackingNumber}
-            onChange={(e) => setTrackingNumber(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-          />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-        </div>
-        <button
-          type="submit"
-          className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-3 rounded-xl text-xs transition-all flex items-center gap-1.5 shadow-md shadow-emerald-500/20"
-        >
-          <span>Track</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+  return <section className="site-width py-10 sm:py-16">
+    <div className="mx-auto max-w-3xl overflow-hidden rounded-[1.75rem] bg-[#1d4634] px-5 py-10 text-center text-[#fffefa] shadow-[0_16px_50px_#18362920] sm:px-10 sm:py-15">
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-citrus text-foreground"><ScanLine aria-hidden className="size-6" /></span>
+      <h1 className="mt-5 font-display text-4xl tracking-[-0.05em] sm:text-6xl">Track a contribution.</h1>
+      <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[#e1ecde] sm:text-base">Enter the reference from your request or receipt to see payment status and project progress.</p>
+      <form onSubmit={submit} className="mx-auto mt-7 grid max-w-lg gap-2 rounded-2xl bg-surface p-2 text-left sm:grid-cols-[minmax(0,1fr)_auto]">
+        <label className="min-w-0">
+          <span className="sr-only">Tracking reference</span>
+          <input type="text" required maxLength={70} className="field w-full border-transparent" placeholder="Enter your tracking reference" value={trackingNumber} onChange={(event) => setTrackingNumber(event.target.value)} />
+        </label>
+        <button type="submit" className="button button-citrus">Track <ArrowRight aria-hidden className="size-4" /></button>
       </form>
-
     </div>
-  );
+  </section>;
 }

@@ -44,10 +44,10 @@ export default function TransactionsPage() {
       <button type="button" className={view === 'pending' ? primary : secondary} aria-pressed={view === 'pending'} onClick={() => { setView('pending'); setReview(undefined); }}>Pending requests</button>
       <button type="button" className={view === 'managed' ? primary : secondary} aria-pressed={view === 'managed'} onClick={() => { setView('managed'); setReview(undefined); }}>Confirmed contributions</button>
     </div>
-    {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'text-rose-200' : 'text-emerald-200'}>{message.text}</p>}
+    {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'text-danger' : 'text-accent'}>{message.text}</p>}
     {review && <form key={`${review.row.id}-${review.status}`} className={`${panel} space-y-3`} onSubmit={submit}>
       <h2 className="font-semibold">{review.status === 'SUCCESS' ? 'Confirm received payment' : review.status === 'REFUNDED' ? 'Record completed refund' : 'Close unpaid request'}</h2>
-      <p className="text-sm text-slate-300">{review.row.ngo.name} · {formatINR(review.row.totalAmount)} · {review.row.receiptNumber}</p>
+      <p className="text-sm text-muted">{review.row.ngo.name} · {formatINR(review.row.totalAmount)} · {review.row.receiptNumber}</p>
       {review.status === 'SUCCESS' && <>
         <label className="grid max-w-lg gap-1 text-sm">Bank transaction or cash receipt reference<input name="reference" className={field} required maxLength={128} /></label>
         <label className="grid max-w-lg gap-1 text-sm">Amount received (INR)<input name="amount" type="number" inputMode="decimal" min="1" step="0.01" className={field} required /></label>
@@ -59,8 +59,8 @@ export default function TransactionsPage() {
       : resource.data.length === 0 ? <p className={panel}>No transactions to show.</p> : <ul className="space-y-3">{resource.data.map((row) => <li key={row.id} className={`${panel} flex flex-wrap items-center justify-between gap-3`}>
         <div>
           <p className="font-medium">{row.ngo.name} · {formatINR(row.totalAmount)}</p>
-          <Link href={`/track/${row.receiptNumber}`} className="break-all text-sm text-emerald-300 underline">{row.receiptNumber}</Link>
-          <p className="text-sm text-slate-300">{new Date(row.createdAt).toLocaleDateString('en-IN')}{row.paymentMethod && ` · ${row.paymentMethod.replaceAll('_', ' ')}`}</p>
+          <Link href={`/track/${row.receiptNumber}`} className="break-all text-sm text-accent underline">{row.receiptNumber}</Link>
+          <p className="text-sm text-muted">{new Date(row.createdAt).toLocaleDateString('en-IN')}{row.paymentMethod && ` · ${row.paymentMethod.replaceAll('_', ' ')}`}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {view === 'pending' ? <>

@@ -28,11 +28,11 @@ export function EvidenceAttachment({ item, managed = false }: { item: Attachment
     } finally { setBusy(false); }
   }
   if (local) return <div>
-    <button type="button" disabled={busy} onClick={() => void download()} className="text-sm text-emerald-300 underline disabled:opacity-50">
+    <button type="button" disabled={busy} onClick={() => void download()} className="text-sm text-accent underline disabled:opacity-50">
       {busy ? 'Downloading…' : `Download ${title}`}
     </button>
-    {error && <p role="alert" className="text-sm text-rose-200">{error}</p>}
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
   </div>;
   if (!link || link.protocol !== 'https:' || link.username || link.password) return null;
-  return <a href={link.href} target="_blank" rel="noreferrer" className="text-sm text-emerald-300 underline">{title}</a>;
+  return <a href={link.href} target="_blank" rel="noreferrer" className="text-sm text-accent underline">{title}</a>;
 }

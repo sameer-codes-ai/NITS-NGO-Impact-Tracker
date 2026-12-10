@@ -2,9 +2,10 @@ require('reflect-metadata');
 require('ts-node/register/transpile-only');
 const { existsSync } = require('node:fs');
 const { Prisma, PrismaClient } = require('@prisma/client');
-const { assertNoDemoCredentials } = require('../src/auth/demo-credentials');
+const { hasActiveDemoCredentials } = require('../src/auth/demo-credentials');
 const { jwtSecret, allowedOrigins, trustProxyHops } = require('../src/common/runtime-config');
 const { EvidenceStorageService } = require('../src/expenses/evidence-storage.service');
+const { AdminService } = require('../src/admin/admin.service');
 
 async function checkDatabase(prisma) {
   const schema = new URL(process.env.DATABASE_URL).searchParams.get('schema') ?? 'public';
@@ -48,11 +49,26 @@ async function run() {
   const prisma = new PrismaClient();
   try {
     await checkDatabase(prisma);
-    await assertNoDemoCredentials(prisma);
+    const blockers = [];
+    if (await hasActiveDemoCredentials(prisma)) blockers.push('Development seed credentials are active.');
+    const seededPayments = await prisma.donation.count({
+      where: { OR: [
+        { receiptNumber: 'IMP-2026-10042', paymentRef: 'UPI-TXN-9988112233' },
+        { receiptNumber: 'IMP-2026-10043', paymentRef: 'NEFT-HDFC-55443322' },
+      ] },
+    });
+    if (seededPayments) blockers.push(`${seededPayments} sample seed payments are present. Use a clean production dataset.`);
+    const adminCount = await prisma.user.count({ where: { role: { in: ['ADMIN', 'SUPER_ADMIN'] } } });
+    if (adminCount === 0) blockers.push('Provision the first administrator before release.');
+    const { exceptions, legacySuccessCount } = await new AdminService(prisma).getLedgerReport();
+    if (exceptions.length || legacySuccessCount) {
+      blockers.push(`Ledger review required: ${exceptions.length} balance discrepancies and ${legacySuccessCount} historical payments awaiting verification.`);
+    }
     if (['SUPABASE_EVIDENCE_URL', 'SUPABASE_EVIDENCE_BUCKET', 'SUPABASE_EVIDENCE_SERVICE_ROLE_KEY']
       .some((key) => process.env[key])) {
       await new EvidenceStorageService().verifyConfiguration();
     }
+    if (blockers.length) throw new Error(blockers.join('\n'));
     console.log('Release preflight passed for the configured database and storage settings.');
   } finally {
     await prisma.$disconnect();

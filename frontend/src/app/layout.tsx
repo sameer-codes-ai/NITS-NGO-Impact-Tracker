@@ -13,8 +13,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark scroll-smooth">
-      <body className="bg-background text-foreground min-h-screen flex flex-col antialiased selection:bg-accent selection:text-background">
+    <html lang="en" className="scroll-smooth">
+      <body className="bg-background text-foreground min-h-screen flex flex-col antialiased selection:bg-citrus selection:text-foreground">
         <SiteChrome>{children}</SiteChrome>
       </body>
     </html>

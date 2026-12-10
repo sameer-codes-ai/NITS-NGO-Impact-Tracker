@@ -5,10 +5,12 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:release": "node scripts/check-release-config.mjs && next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@next/env": "16.3.2",
     "axios": "^1.19.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.33.0",

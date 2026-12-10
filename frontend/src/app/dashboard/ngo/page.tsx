@@ -8,7 +8,7 @@ import { Project } from '@/types';
 import { Building, Plus, FileText, CheckCircle2, Send, Loader2, AlertCircle } from 'lucide-react';
 
 export default function NGODashboardPage() {
-  const { user, loading, authorized } = useAuth({
+  const { loading, authorized } = useAuth({
     requiredRoles: ['NGO_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
   });
 
@@ -71,10 +71,10 @@ export default function NGODashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
-          <p className="text-sm text-slate-400">Loading NGO Portal...</p>
+          <Loader2 className="w-8 h-8 text-accent animate-spin" />
+          <p className="text-sm text-muted">Loading NGO Portal...</p>
         </div>
       </div>
     );
@@ -192,40 +192,34 @@ export default function NGODashboardPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div className="site-width space-y-7 py-9 sm:py-12">
       {/* Header */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <header className="flex flex-col justify-between gap-4 rounded-3xl border border-frame bg-accent-soft p-6 sm:flex-row sm:items-center sm:p-8">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold shrink-0">
-            <Building className="w-6 h-6" />
-          </div>
           <div>
-            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">NGO Administrator Portal</span>
-            <h1 className="text-lg font-bold text-white">{user?.name || 'NGO Partner Organization'}</h1>
+            <h1 className="display-title text-4xl sm:text-5xl">Project overview</h1>
+            <p className="mt-2 text-sm text-muted">Submit expenses and keep supporters up to date.</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Organization workspace
-          </span>
           <Link
             href="/dashboard/ngo/projects/new"
-            className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+            className="button button-primary"
           >
             <Plus className="w-4 h-4" />
             <span>New Project</span>
           </Link>
         </div>
-      </div>
+      </header>
 
       {/* Notifications */}
       {message && (
         <div
           className={`p-4 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
-              : 'bg-rose-500/10 border-rose-500/40 text-rose-400'
+              ? 'bg-emerald-500/10 border-emerald-500/40 text-accent'
+              : 'bg-rose-500/10 border-rose-500/40 text-danger'
           }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
@@ -234,7 +228,7 @@ export default function NGODashboardPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-800 gap-4">
+      <div className="flex flex-wrap gap-x-2 border-b border-frame" role="group" aria-label="Project actions">
         <button
           type="button"
           onClick={() => {
@@ -242,7 +236,7 @@ export default function NGODashboardPage() {
             setMessage(null);
           }}
           className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
-            activeForm === 'EXPENSE' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-slate-400 hover:text-white'
+            activeForm === 'EXPENSE' ? 'border-emerald-500 text-accent' : 'border-transparent text-muted hover:text-foreground'
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -256,7 +250,7 @@ export default function NGODashboardPage() {
             setMessage(null);
           }}
           className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
-            activeForm === 'UPDATE' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-slate-400 hover:text-white'
+            activeForm === 'UPDATE' ? 'border-emerald-500 text-accent' : 'border-transparent text-muted hover:text-foreground'
           }`}
         >
           <Send className="w-4 h-4" />
@@ -270,7 +264,7 @@ export default function NGODashboardPage() {
             setMessage(null);
           }}
           className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
-            activeForm === 'PROJECTS' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-slate-400 hover:text-white'
+            activeForm === 'PROJECTS' ? 'border-emerald-500 text-accent' : 'border-transparent text-muted hover:text-foreground'
           }`}
         >
           <Building className="w-4 h-4" />
@@ -280,16 +274,16 @@ export default function NGODashboardPage() {
 
       {/* FORM 1: LOG EXPENSE */}
       {activeForm === 'EXPENSE' && (
-        <form id="expense-entry" onSubmit={handleExpenseSubmit} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
-          <div className="border-b border-slate-800 pb-3">
-            <h2 className="text-lg font-bold text-white">Log Verified Fund Utilization</h2>
-            <p className="text-slate-400 text-xs mt-0.5">Record an expense item with supporting invoice or receipt evidence.</p>
+        <form id="expense-entry" onSubmit={handleExpenseSubmit} className="bg-surface border border-frame rounded-2xl p-6 space-y-4 text-xs">
+          <div className="border-b border-frame pb-3">
+            <h2 className="text-lg font-bold text-foreground">Log Verified Fund Utilization</h2>
+            <p className="text-muted text-xs mt-0.5">Record an expense item with supporting invoice or receipt evidence.</p>
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Target Project *</label>
+            <label className="block text-muted font-semibold mb-1">Target Project *</label>
             {loadingProjects ? (
-              <div className="text-slate-500 text-xs py-2">Loading projects...</div>
+              <div className="text-muted text-xs py-2">Loading projects...</div>
             ) : (
               <select
                 required
@@ -302,7 +296,7 @@ export default function NGODashboardPage() {
                     fundingCategoryId: project?.fundingCategories?.[0]?.id || '',
                   });
                 }}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -315,12 +309,12 @@ export default function NGODashboardPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Funding category *</label>
+              <label className="block text-muted font-semibold mb-1">Funding category *</label>
               <select
                 required
                 value={expenseData.fundingCategoryId}
                 onChange={(e) => setExpenseData({ ...expenseData, fundingCategoryId: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
               >
                 <option value="" disabled>Select a funded category</option>
                 {currentCategories.map((category) => {
@@ -337,7 +331,7 @@ export default function NGODashboardPage() {
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Amount Spent (₹) *</label>
+              <label className="block text-muted font-semibold mb-1">Amount Spent (₹) *</label>
               <input
                 type="number"
                 required
@@ -345,41 +339,41 @@ export default function NGODashboardPage() {
                 placeholder="e.g. 25000"
                 value={expenseData.amount}
                 onChange={(e) => setExpenseData({ ...expenseData, amount: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white font-bold focus:outline-none focus:border-emerald-500"
+                className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground font-bold focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
 
           {selectedCategory && (
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div className="p-3.5 rounded-xl bg-background border border-frame space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-medium">Category Budget Status:</span>
+                <span className="text-muted font-medium">Category Budget Status:</span>
                 <span className={`font-bold px-2 py-0.5 rounded-md text-[11px] ${
                   availableBalance > 0
-                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                    : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                    ? 'bg-emerald-500/10 text-accent border border-emerald-500/20'
+                    : 'bg-amber-500/10 text-amber-800 border border-amber-500/20'
                 }`}>
                   {availableBalance > 0 ? `₹${availableBalance.toLocaleString('en-IN')} Available` : '₹0 Available'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 text-[11px] pt-1 border-t border-slate-800/60">
+              <div className="grid grid-cols-3 gap-2 text-[11px] pt-1 border-t border-frame/60">
                 <div>
-                  <span className="text-slate-500 block">Allocated</span>
-                  <span className="text-slate-300 font-semibold">₹{allocatedAmount.toLocaleString('en-IN')}</span>
+                  <span className="text-muted block">Allocated</span>
+                  <span className="text-muted font-semibold">₹{allocatedAmount.toLocaleString('en-IN')}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Utilized</span>
-                  <span className="text-slate-300 font-semibold">₹{utilizedAmount.toLocaleString('en-IN')}</span>
+                  <span className="text-muted block">Utilized</span>
+                  <span className="text-muted font-semibold">₹{utilizedAmount.toLocaleString('en-IN')}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Remaining</span>
-                  <span className={`font-bold ${availableBalance > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <span className="text-muted block">Remaining</span>
+                  <span className={`font-bold ${availableBalance > 0 ? 'text-accent' : 'text-danger'}`}>
                     ₹{availableBalance.toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>
               {availableBalance === 0 && (
-                <p className="text-[11px] text-amber-400/90 pt-1">
+                <p className="text-[11px] text-amber-800/90 pt-1">
                   ⚠️ Notice: No verified donor funds are currently available in this category. Expenses can only be claimed against verified contributions already received for this category.
                 </p>
               )}
@@ -387,43 +381,43 @@ export default function NGODashboardPage() {
           )}
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Vendor / Recipient Name</label>
+            <label className="block text-muted font-semibold mb-1">Vendor / Recipient Name</label>
             <input
               type="text"
               placeholder="e.g. TechAid Solutions Pvt Ltd"
               value={expenseData.vendorName}
               onChange={(e) => setExpenseData({ ...expenseData, vendorName: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Expenditure Description *</label>
+            <label className="block text-muted font-semibold mb-1">Expenditure Description *</label>
             <textarea
               rows={3}
               required
               placeholder="Detail what was purchased or distributed..."
               value={expenseData.description}
               onChange={(e) => setExpenseData({ ...expenseData, description: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Evidence Invoice / Receipt Image URL</label>
+            <label className="block text-muted font-semibold mb-1">Evidence Invoice / Receipt Image URL</label>
             <input
               type="url"
               placeholder="https://..."
               value={expenseData.evidenceUrl}
               onChange={(e) => setExpenseData({ ...expenseData, evidenceUrl: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting || projects.length === 0}
-            className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold px-6 py-3 rounded-xl transition-all shadow-md shadow-emerald-500/20 text-sm flex items-center justify-center gap-2"
+            className="bg-citrus hover:bg-accent-soft disabled:opacity-50 text-foreground font-bold px-6 py-3 rounded-xl transition-all shadow-md shadow-emerald-500/20 text-sm flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
@@ -439,22 +433,22 @@ export default function NGODashboardPage() {
 
       {/* FORM 2: POST UPDATE */}
       {activeForm === 'UPDATE' && (
-        <form onSubmit={handleUpdateSubmit} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
-          <div className="border-b border-slate-800 pb-3">
-            <h2 className="text-lg font-bold text-white">Publish Project Update</h2>
-            <p className="text-slate-400 text-xs mt-0.5">Share milestone progress, photos, and news with donors and followers.</p>
+        <form onSubmit={handleUpdateSubmit} className="bg-surface border border-frame rounded-2xl p-6 space-y-4 text-xs">
+          <div className="border-b border-frame pb-3">
+            <h2 className="text-lg font-bold text-foreground">Publish Project Update</h2>
+            <p className="text-muted text-xs mt-0.5">Share milestone progress, photos, and news with donors and followers.</p>
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Target Project *</label>
+            <label className="block text-muted font-semibold mb-1">Target Project *</label>
             {loadingProjects ? (
-              <div className="text-slate-500 text-xs py-2">Loading projects...</div>
+              <div className="text-muted text-xs py-2">Loading projects...</div>
             ) : (
               <select
                 required
                 value={updateData.projectId}
                 onChange={(e) => setUpdateData({ ...updateData, projectId: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -466,55 +460,55 @@ export default function NGODashboardPage() {
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Update Title *</label>
+            <label className="block text-muted font-semibold mb-1">Update Title *</label>
             <input
               type="text"
               required
               placeholder="e.g. Phase 2 Uniform Distribution Complete"
               value={updateData.title}
               onChange={(e) => setUpdateData({ ...updateData, title: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Milestone Tag (Optional)</label>
+            <label className="block text-muted font-semibold mb-1">Milestone Tag (Optional)</label>
             <input
               type="text"
               placeholder="e.g. 50 Students Equipped"
               value={updateData.milestoneTitle}
               onChange={(e) => setUpdateData({ ...updateData, milestoneTitle: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Update Content *</label>
+            <label className="block text-muted font-semibold mb-1">Update Content *</label>
             <textarea
               rows={4}
               required
               placeholder="Write detailed progress report for donors..."
               value={updateData.content}
               onChange={(e) => setUpdateData({ ...updateData, content: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Media / Photo URL (Optional)</label>
+            <label className="block text-muted font-semibold mb-1">Media / Photo URL (Optional)</label>
             <input
               type="url"
               placeholder="https://images.unsplash.com/..."
               value={updateData.mediaUrl}
               onChange={(e) => setUpdateData({ ...updateData, mediaUrl: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-background border border-frame rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting || projects.length === 0}
-            className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold px-6 py-3 rounded-xl transition-all shadow-md shadow-emerald-500/20 text-sm flex items-center justify-center gap-2"
+            className="bg-citrus hover:bg-accent-soft disabled:opacity-50 text-foreground font-bold px-6 py-3 rounded-xl transition-all shadow-md shadow-emerald-500/20 text-sm flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
@@ -530,26 +524,26 @@ export default function NGODashboardPage() {
 
       {/* PROJECTS LIST */}
       {activeForm === 'PROJECTS' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="bg-surface border border-frame rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-frame pb-4">
             <div>
-              <h2 className="text-lg font-bold text-white">My Projects</h2>
-              <p className="text-xs text-slate-400 mt-0.5">All initiatives managed by your organization</p>
+              <h2 className="text-lg font-bold text-foreground">My Projects</h2>
+              <p className="text-xs text-muted mt-0.5">All initiatives managed by your organization</p>
             </div>
-            <Link href="/dashboard/ngo/projects/new" className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors">
+            <Link href="/dashboard/ngo/projects/new" className="px-3 py-1.5 rounded-xl bg-citrus hover:bg-accent-soft text-foreground text-xs font-bold transition-colors">
               + New Project
             </Link>
           </div>
           {loadingProjects ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 text-emerald-500 animate-spin" />
+              <Loader2 className="w-6 h-6 text-accent animate-spin" />
             </div>
           ) : projects.length === 0 ? (
-            <div className="text-center py-12 text-slate-500">
+            <div className="text-center py-12 text-muted">
               <div className="text-4xl mb-3">📋</div>
               <p className="font-semibold text-sm">No projects yet</p>
               <p className="text-xs mt-1 mb-4">Create your first transparent initiative</p>
-              <Link href="/dashboard/ngo/projects/new" className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">
+              <Link href="/dashboard/ngo/projects/new" className="px-4 py-2 rounded-xl bg-citrus hover:bg-accent-soft text-foreground text-xs font-bold">
                 Create Project
               </Link>
             </div>
@@ -561,31 +555,31 @@ export default function NGODashboardPage() {
                 const progress = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
 
                 return (
-                  <div key={project.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800">
+                  <div key={project.id} className="p-4 rounded-xl bg-background border border-frame">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
-                        <Link href={`/dashboard/ngo/projects/${project.id}`} className="font-bold text-white text-sm truncate hover:underline">{project.title}</Link>
-                        <div className="text-xs text-slate-400 mt-0.5">{project.location}</div>
+                        <Link href={`/dashboard/ngo/projects/${project.id}`} className="font-bold text-foreground text-sm truncate hover:underline">{project.title}</Link>
+                        <div className="text-xs text-muted mt-0.5">{project.location}</div>
                         <div className="flex items-center gap-3 mt-2 flex-wrap">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            project.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-                            project.status === 'PENDING_APPROVAL' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
-                            'bg-slate-700 text-slate-300 border-slate-600'
+                            project.status === 'ACTIVE' ? 'bg-emerald-500/10 text-accent border-emerald-500/20' :
+                            project.status === 'PENDING_APPROVAL' ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' :
+                            'bg-frame text-muted border-frame'
                           }`}>{project.status?.replace('_', ' ')}</span>
-                          <span className="text-xs text-slate-400">Goal: ₹{goal.toLocaleString()}</span>
-                          <span className="text-xs text-emerald-400">Raised: ₹{raised.toLocaleString()}</span>
-                          <span className="text-xs text-slate-500">({progress}% funded)</span>
+                          <span className="text-xs text-muted">Goal: ₹{goal.toLocaleString()}</span>
+                          <span className="text-xs text-accent">Raised: ₹{raised.toLocaleString()}</span>
+                          <span className="text-xs text-muted">({progress}% funded)</span>
                         </div>
-                        <div className="mt-2 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div className="mt-2 h-1.5 bg-subtle rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-emerald-500 rounded-full"
+                            className="h-full bg-citrus rounded-full"
                             style={{ width: `${progress}%` }}
                           />
                         </div>
                       </div>
                       <Link
                         href={`/projects/${project.slug}`}
-                        className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors"
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-subtle hover:bg-frame text-foreground text-xs font-medium transition-colors"
                       >
                         View &rarr;
                       </Link>

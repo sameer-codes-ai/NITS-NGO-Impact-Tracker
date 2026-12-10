@@ -16,8 +16,8 @@ export default function LoadingSpinner({ size = 'md', text, className = '' }: Lo
 
   return (
     <div className={`flex flex-col items-center justify-center gap-3 ${className}`}>
-      <Loader2 className={`${sizeClasses[size]} text-emerald-500 animate-spin`} />
-      {text && <p className="text-xs text-slate-400">{text}</p>}
+      <Loader2 className={`${sizeClasses[size]} text-accent animate-spin`} />
+      {text && <p className="text-xs text-muted">{text}</p>}
     </div>
   );
 }

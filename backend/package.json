@@ -8,8 +8,8 @@
   "scripts": {
     "build": "nest build",
     "start": "nest start",
-    "start:dev": "nest start --watch",
-    "start:debug": "nest start --debug --watch",
+    "start:dev": "nest start --watch --path tsconfig.dev.json",
+    "start:debug": "nest start --debug --watch --path tsconfig.dev.json",
     "start:prod": "node dist/main",
     "lint": "eslint src",
     "test": "node --test test/*.test.cjs",
@@ -17,7 +17,8 @@
     "test:cov": "node --test --experimental-test-coverage test/*.test.cjs",
     "test:e2e": "node --test test/http.test.cjs",
     "test:staging": "node --test test/staging.integration.cjs",
-    "release:check": "node test/release-preflight.cjs"
+    "release:check": "node test/release-preflight.cjs",
+    "release:bootstrap-admin": "node scripts/bootstrap-admin.cjs"
   },
   "dependencies": {
     "@nestjs/config": "^4.0.4",

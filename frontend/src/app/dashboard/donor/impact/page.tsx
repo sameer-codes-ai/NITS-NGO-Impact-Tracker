@@ -31,7 +31,7 @@ export default function DonorImpact() {
       : <ul className="grid gap-3 lg:grid-cols-2">{Array.from(funded.entries()).map(([key, item]) =>
         <li key={key} className={`${panel} space-y-2`}>
           <h2 className="font-medium">{item.category} · {formatINR(item.amount / 100)}</h2>
-          <Link href={`/projects/${item.slug}`} className="text-sm text-emerald-300 underline">{item.project}</Link>
+          <Link href={`/projects/${item.slug}`} className="text-sm text-accent underline">{item.project}</Link>
         </li>)}</ul>}
   </WorkspacePage>;
 }

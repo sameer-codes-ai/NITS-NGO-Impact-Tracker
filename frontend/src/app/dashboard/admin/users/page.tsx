@@ -13,10 +13,10 @@ export default function UsersPage() {
   return <WorkspacePage title="Users" subtitle="Review registered accounts and their assigned platform roles.">
     {accounts.status !== 'ready' ? <LoadState error={accounts.status === 'error' ? accounts.error : undefined} retry={accounts.retry} />
       : <>
-        {accounts.data.data.length === 0 ? <p className={panel}>No users found.</p> : <ul className={`${panel} divide-y divide-slate-800`}>
+        {accounts.data.data.length === 0 ? <p className={panel}>No users found.</p> : <ul className={`${panel} divide-y divide-frame`}>
           {accounts.data.data.map((account) => <li key={account.id} className="flex flex-wrap justify-between gap-2 py-3">
-            <div><p className="font-medium">{account.name}</p><p className="break-all text-sm text-slate-300">{account.email}</p></div>
-            <p className="text-sm text-slate-300">{account.role.replaceAll('_', ' ')}</p>
+            <div><p className="font-medium">{account.name}</p><p className="break-all text-sm text-muted">{account.email}</p></div>
+            <p className="text-sm text-muted">{account.role.replaceAll('_', ' ')}</p>
           </li>)}
         </ul>}
         <nav aria-label="Users pagination" className="flex items-center gap-3 text-sm">

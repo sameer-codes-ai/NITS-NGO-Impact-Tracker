@@ -16,15 +16,15 @@ export default function Toast({ message, onClose, className = '' }: ToastProps) 
   if (!message) return null;
 
   const styles = {
-    success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300',
-    error: 'bg-rose-500/10 border-rose-500/30 text-rose-300',
-    info: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300',
+    success: 'bg-emerald-500/10 border-emerald-500/30 text-accent',
+    error: 'bg-rose-500/10 border-rose-500/30 text-danger',
+    info: 'bg-cyan-500/10 border-cyan-500/30 text-accent',
   };
 
   const icons = {
-    success: <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />,
-    error: <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />,
-    info: <Info className="w-4 h-4 text-cyan-400 shrink-0" />,
+    success: <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />,
+    error: <AlertCircle className="w-4 h-4 text-danger shrink-0" />,
+    info: <Info className="w-4 h-4 text-accent shrink-0" />,
   };
 
   return (
@@ -39,7 +39,7 @@ export default function Toast({ message, onClose, className = '' }: ToastProps) 
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-white p-0.5 rounded transition-colors"
+          className="text-muted hover:text-foreground p-0.5 rounded transition-colors"
         >
           <X className="w-3.5 h-3.5" />
         </button>

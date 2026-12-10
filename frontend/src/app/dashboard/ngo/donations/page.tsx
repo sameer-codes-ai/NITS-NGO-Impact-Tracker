@@ -18,8 +18,8 @@ export default function NgoDonationsPage() {
       : list.data.length === 0 ? <p className={panel}>There are no confirmed contributions for your organization yet.</p>
         : <ul className="space-y-3">{list.data.map((donation) => <li key={donation.id} className={`${panel} space-y-2`}>
           <p className="font-semibold">{formatINR(donation.totalAmount)} · {donation.ngo.name}</p>
-          <p className="break-all text-sm text-slate-300">{donation.receiptNumber} · {new Date(donation.createdAt).toLocaleDateString('en-IN')}</p>
-          <ul>{donation.allocations.map((row) => <li key={row.id} className="text-sm text-slate-300">{row.project.title} · {row.fundingCategory.name} · {formatINR(row.amount)}</li>)}</ul>
+          <p className="break-all text-sm text-muted">{donation.receiptNumber} · {new Date(donation.createdAt).toLocaleDateString('en-IN')}</p>
+          <ul>{donation.allocations.map((row) => <li key={row.id} className="text-sm text-muted">{row.project.title} · {row.fundingCategory.name} · {formatINR(row.amount)}</li>)}</ul>
         </li>)}</ul>}
   </WorkspacePage>;
 }

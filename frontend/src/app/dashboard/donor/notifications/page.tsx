@@ -25,16 +25,16 @@ export default function NotificationsPage() {
   return <WorkspacePage title="Notifications" subtitle="Payment confirmations and updates from the projects you follow."
     action={notices.status === 'ready' && notices.data.some((notice) => !notice.isRead) &&
       <button type="button" disabled={busy} onClick={() => void mark()} className={secondary}>Mark all read</button>}>
-    {error && <p role="alert" className="text-rose-200">{error}</p>}
+    {error && <p role="alert" className="text-danger">{error}</p>}
     {notices.status !== 'ready' ? <LoadState error={notices.status === 'error' ? notices.error : undefined} retry={notices.retry} />
       : notices.data.length === 0 ? <p className={panel}>You’re all caught up.</p>
         : <ul className="space-y-3">{notices.data.map((notice) => <li key={notice.id} className={`${panel} space-y-2`}>
-          <h2 className="font-semibold">{notice.title} {!notice.isRead && <span className="text-sm text-emerald-300">· Unread</span>}</h2>
-          <p className="text-sm text-slate-300">{notice.message}</p>
-          <p className="text-xs text-slate-400">{new Date(notice.createdAt).toLocaleDateString('en-IN')}</p>
+          <h2 className="font-semibold">{notice.title} {!notice.isRead && <span className="text-sm text-accent">· Unread</span>}</h2>
+          <p className="text-sm text-muted">{notice.message}</p>
+          <p className="text-xs text-muted">{new Date(notice.createdAt).toLocaleDateString('en-IN')}</p>
           <div className="flex flex-wrap gap-4 text-sm">
-            {notice.link && /^\/(track|projects)\/[^/]+$/.test(notice.link) && <Link href={notice.link} className="text-emerald-300 underline">View details</Link>}
-            {!notice.isRead && <button type="button" disabled={busy} onClick={() => void mark(notice.id)} className="text-emerald-300 underline disabled:opacity-50">Mark read</button>}
+            {notice.link && /^\/(track|projects)\/[^/]+$/.test(notice.link) && <Link href={notice.link} className="text-accent underline">View details</Link>}
+            {!notice.isRead && <button type="button" disabled={busy} onClick={() => void mark(notice.id)} className="text-accent underline disabled:opacity-50">Mark read</button>}
           </div>
         </li>)}</ul>}
   </WorkspacePage>;

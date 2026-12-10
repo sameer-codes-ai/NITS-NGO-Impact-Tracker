@@ -221,6 +221,10 @@ NITS--NGO-Impact-Tracker/
    ```
    *Backend API will be running on `http://localhost:5000/api`*
 
+   Hot reload writes to `backend/build/dev`, so running a production build can safely regenerate `backend/dist`. Restart an existing watcher after changing the build configuration or `backend/.env`.
+
+   For a Supabase `P1001` startup error, check that the project is active and that `DATABASE_URL` matches the Session pooler connection in the project's **Connect** dialog. [Supabase Prisma connection troubleshooting](https://supabase.com/docs/guides/database/prisma/prisma-troubleshooting)
+
 ---
 
 ### 3. Frontend Setup
@@ -294,11 +298,18 @@ NGOs can attach HTTPS links to expenses. To enable direct uploads, configure `SU
 
 ## Production release checks
 
+- Set an explicit `DATABASE_URL` for the target PostgreSQL or Supabase database. On an empty production schema, run `npx prisma migrate deploy` from `backend/`. Use a clean production database for public data. For an existing schema, compare it with the committed baseline before adopting migration history. Keep demo accounts and sample payments in a development database.
+- On a fresh production schema, set `IMPACTTRACK_BOOTSTRAP_ADMIN_EMAIL`, `IMPACTTRACK_BOOTSTRAP_ADMIN_NAME` and `IMPACTTRACK_BOOTSTRAP_ADMIN_PASSWORD` in your deployment environment. Run `npm run release:bootstrap-admin` from `backend/` and clear the bootstrap variables once the administrator can sign in. The bootstrap command requires an explicit `DATABASE_URL` and creates the first administrator and audit entry together.
 - Set `NODE_ENV=production`, generate a random `JWT_SECRET` of at least 32 bytes, and specify the deployed frontend's HTTPS origin in `CORS_ORIGINS`. The production API refuses to start when known demo credentials are active.
+- Set `NEXT_PUBLIC_API_URL` to the deployed HTTPS API base ending in `/api` and `NEXT_PUBLIC_SOCKET_URL` to the deployed HTTPS Socket.IO origin. Run `npm run build:release` from `frontend/` so those endpoints are validated before Next.js bundles them for browsers.
 - The API rate limiter runs per process. Apply shared limits at the ingress for deployments with multiple replicas and restrict direct access to the API service. Set `TRUST_PROXY_HOPS` to the exact number of trusted hops only when all traffic goes through that fixed path.
 - The backend connects directly to PostgreSQL. Disable public Data API access for app tables and check that the Supabase browser roles and `PUBLIC` have no direct grants. Confirm evidence bucket policies give browser roles no direct access to this bucket. [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api)
-- With the target environment supplied to the backend, run `npm run release:check`. It checks deployment settings, table grants, demo credentials, and configured bucket metadata using read-only queries or requests. Review any historic ledger exceptions using actual payment records.
+- With the target environment supplied to the backend, run `npm run release:check`. It checks deployment settings, table grants, demo credentials, sample payments, administrator availability, ledger consistency, and configured bucket metadata. Verify historical payments against original records. If verified spending exceeds funded allocations, reconcile the underlying transactions before adjusting balances.
 - Run the release workflow on the candidate and verify checkout, payment reconciliation, and the donor, NGO, and administrator workspaces in a staging browser before publishing. The CI integration test starts the production API against disposable PostgreSQL and exercises the settlement flow.
+
+For the isolated `impacttrack_production` schema, deploy the scoped API connection from the deployment secret store. Use the schema owner connection for Prisma migrations. Keep the production schema out of Supabase’s exposed Data API schemas, and grant the API role access to app tables added by future migrations. The API role can read and add audit entries, and updates and deletes require the schema owner.
+
+When hosting is configured, run the backend preflight with the actual frontend origin, build the frontend with its deployed API endpoints, and smoke-test both hosts over HTTPS. Add verified production organizations and projects before accepting contributions.
 
 ## 🧪 Verification & Build Commands
 

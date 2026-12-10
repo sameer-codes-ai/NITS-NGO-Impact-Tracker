@@ -270,161 +270,158 @@ export default function ProjectDetailsPage() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center">
         <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-sm text-slate-400">Loading transparent project data...</p>
+        <p className="text-sm text-muted">Loading transparent project data...</p>
       </div>
     );
   }
 
   if (loadError || !project) {
-    return <div className="max-w-3xl mx-auto px-4 py-20 text-center text-slate-300">We couldn’t load this project. Please return to the projects page and try again.</div>;
+    return <div className="max-w-3xl mx-auto px-4 py-20 text-center text-muted">We couldn’t load this project. Please return to the projects page and try again.</div>;
   }
 
-  const progressPct = Math.min(100, Math.round((project.amountRaised / project.fundingGoal) * 100));
+  const progressPct = Number(project.fundingGoal) > 0
+    ? Math.max(0, Math.min(100, Math.round((project.amountRaised / project.fundingGoal) * 100))) : 0;
 
   return (
     <div className="space-y-10 pb-20">
       {/* HEADER BANNER SECTION */}
-      <section className="relative bg-slate-900 border-b border-slate-800 pt-8 pb-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="border-b border-frame bg-accent-soft/60 pt-7 pb-10">
+        <div className="site-width">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-xs text-slate-400 mb-6">
-            <button onClick={() => router.push('/')} className="hover:text-emerald-400">
+          <div className="flex items-center gap-2 text-xs text-muted mb-6">
+            <button onClick={() => router.push('/')} className="hover:text-accent">
               Home
             </button>
             <ChevronRight className="w-3.5 h-3.5" />
             <span className="capitalize">{project.cause?.name || project.category || 'Education'}</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-white font-medium truncate max-w-xs">{project.title}</span>
+            <span className="text-foreground font-medium truncate max-w-xs">{project.title}</span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left 2 Cols: Info & Overview */}
             <div className="lg:col-span-2 space-y-6">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                <span className="bg-emerald-500/10 text-accent border border-emerald-500/30 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                   {project.cause?.name || project.category || 'Cause Initiative'}
                 </span>
-                <span className="bg-slate-800 text-slate-300 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                <span className="bg-subtle text-muted text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-muted" />
                   {project.location}
                 </span>
                 {project.targetBeneficiaries && (
-                  <span className="bg-teal-950/60 text-teal-300 border border-teal-800/40 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-teal-400" />
+                  <span className="bg-accent-soft text-accent border border-frame text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
+                    <Users className="w-3.5 h-3.5 text-accent" />
                     {project.targetBeneficiaries}
                   </span>
                 )}
               </div>
 
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
+              <h1 className="display-title text-4xl leading-[1.06] sm:text-6xl">
                 {project.title}
               </h1>
 
               {/* NGO Card Bar */}
               {project.ngo && (
-                <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-950 border border-slate-800">
-                  <div className="relative w-12 h-12 rounded-xl bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-700">
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-background border border-frame">
+                  <div className="relative w-12 h-12 rounded-xl bg-subtle overflow-hidden flex-shrink-0 border border-frame">
                     {project.ngo.logoUrl ? (
                       <ProjectImage src={project.ngo.logoUrl} alt="" sizes="48px" />
                     ) : (
-                      <Building className="w-6 h-6 text-emerald-400 m-3" />
+                      <Building className="w-6 h-6 text-accent m-3" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-white truncate">{project.ngo.name}</h4>
+                      <h4 className="text-sm font-bold text-foreground truncate">{project.ngo.name}</h4>
                       {project.ngo.verificationStatus === 'VERIFIED' && (
-                        <span className="inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/30 text-accent text-[10px] font-bold px-2 py-0.5 rounded-full">
                           <CheckCircle2 className="w-3 h-3" /> Verified NGO
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-400 truncate">{project.ngo.description}</p>
+                    <p className="text-xs text-muted truncate">{project.ngo.description}</p>
                   </div>
                 </div>
               )}
 
               {/* Cover Image */}
-              <div className="relative rounded-2xl overflow-hidden h-72 sm:h-96 border border-slate-800 bg-slate-800">
+              <div className="relative rounded-2xl overflow-hidden h-72 sm:h-96 border border-frame bg-subtle">
                 <ProjectImage
-                  src={project.coverImageUrl || 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80'}
-                  alt={project.title}
+                  src={project.coverImageUrl}
+                  alt=""
                   sizes="(min-width: 1024px) 65vw, 100vw"
                 />
+                {!project.coverImageUrl && <div className="project-cover grid h-full place-items-center"><Building aria-hidden className="size-14 text-accent/50" /></div>}
               </div>
 
               <div className="space-y-4">
-                <h3 className="text-lg font-bold text-white">About the Initiative</h3>
-                <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">{project.description}</p>
+                <h2 className="text-lg font-semibold">About the project</h2>
+                <p className="text-sm text-muted leading-relaxed whitespace-pre-line">{project.description}</p>
               </div>
             </div>
 
             {/* Right Col: Score & Quick Donate Box */}
             <div className="space-y-6">
               {/* Transparency Score Card */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div className="bg-surface border border-frame rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-800 font-bold">
                       <Award className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-slate-300">Verified expenses</div>
-                      <div className="text-[11px] text-slate-400">Published evidence and progress</div>
+                      <div className="text-xs font-bold text-muted">Verified expenses</div>
+                      <div className="text-[11px] text-muted">Published evidence and progress</div>
                     </div>
                   </div>
-                  <div className="text-2xl font-extrabold text-white bg-slate-800 px-3 py-1 rounded-xl border border-slate-700">
+                  <div className="text-2xl font-extrabold text-foreground bg-subtle px-3 py-1 rounded-xl border border-frame">
                     {utilizations.length}
                   </div>
                 </div>
 
-                <div className="space-y-2 text-xs border-t border-slate-800 pt-4">
+                <div className="space-y-2 text-xs border-t border-frame pt-4">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Verified spending</span>
-                    <span className="font-semibold text-emerald-400">{formatINR(project.amountUtilized ?? 0)}</span>
+                    <span className="text-muted">Verified spending</span>
+                    <span className="font-semibold text-accent">{formatINR(project.amountUtilized ?? 0)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Completed milestones</span>
-                    <span className="font-semibold text-emerald-400">{project.milestones?.filter((milestone) => milestone.status === 'COMPLETED').length ?? 0}</span>
+                    <span className="text-muted">Completed milestones</span>
+                    <span className="font-semibold text-accent">{project.milestones?.filter((milestone) => milestone.status === 'COMPLETED').length ?? 0}</span>
                   </div>
                 </div>
               </div>
 
               {/* Funding Progress Card */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+              <div className="bg-surface border border-frame rounded-2xl p-6 space-y-5">
                 <div>
                   <div className="flex items-baseline justify-between mb-1">
-                    <span className="text-2xl font-extrabold text-white">{formatINR(project.amountRaised)}</span>
-                    <span className="text-xs text-slate-400 font-medium">Goal: {formatINR(project.fundingGoal)}</span>
+                    <span className="text-2xl font-extrabold text-foreground">{formatINR(project.amountRaised)}</span>
+                    <span className="text-xs text-muted font-medium">Goal: {formatINR(project.fundingGoal)}</span>
                   </div>
 
-                  <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden mb-2">
-                    <div
-                      className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
+                  <progress className="impact-progress my-3" value={progressPct} max={100} aria-label="Project funding progress" />
 
-                  <div className="flex justify-between text-xs text-slate-400">
-                    <span className="text-emerald-400 font-bold">{progressPct}% Funded</span>
+                  <div className="flex justify-between text-xs text-muted">
+                    <span className="text-accent font-bold">{progressPct}% Funded</span>
                     <span>{project.status === 'ACTIVE' ? 'Accepting allocations' : project.status}</span>
                   </div>
                 </div>
 
-                {user && <button type="button" disabled={saving} onClick={() => void saveProject()} className="w-full rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium">
+                {user && <button type="button" disabled={saving} onClick={() => void saveProject()} className="button button-secondary w-full">
                   {saving ? 'Saving…' : 'Save project'}
                 </button>}
-                {saveMessage && <p role="status" className="text-sm text-slate-300">{saveMessage}</p>}
+                {saveMessage && <p role="status" className="text-sm text-muted">{saveMessage}</p>}
                 <button
                   disabled={project.status !== 'ACTIVE'}
                   onClick={() => {
                     setActiveTab('ALLOCATION');
-                    window.scrollTo({ top: 650, behavior: 'smooth' });
+                    document.getElementById('project-tools')?.scrollIntoView();
                   }}
-                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all hover:scale-105"
+                  className="button button-primary w-full"
                 >
                   <ShoppingCart className="w-4 h-4" />
-                  <span>Customize Donation Allocation</span>
+                  <span>Choose allocations</span>
                 </button>
               </div>
             </div>
@@ -433,24 +430,22 @@ export default function ProjectDetailsPage() {
       </section>
 
       {/* INTERACTIVE NAVIGATION TABS */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex border-b border-slate-800 overflow-x-auto gap-4 scrollbar-none">
+      <div id="project-tools" className="site-width scroll-mt-24">
+        <div className="flex flex-wrap gap-2 border-b border-frame pb-4" role="group" aria-label="Project details">
           {[
-            { id: 'ALLOCATION', label: '1. Custom Allocation Engine', icon: PieChartIcon },
-            { id: 'UTILIZATION', label: `2. Fund Utilization & Evidence (${utilizations.length || 2})`, icon: FileText },
-            { id: 'UPDATES', label: `3. Project Updates (${project.updates?.length || 1})`, icon: Clock },
-            { id: 'CHAT', label: '4. NGO Q&A Chat', icon: MessageSquare },
+            { id: 'ALLOCATION', label: 'Allocate funds', icon: PieChartIcon },
+            { id: 'UTILIZATION', label: `Evidence (${utilizations.length})`, icon: FileText },
+            { id: 'UPDATES', label: `Updates (${project.updates?.length ?? 0})`, icon: Clock },
+            { id: 'CHAT', label: 'Project Q&A', icon: MessageSquare },
           ].map((tab) => {
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
+                type="button"
+                aria-pressed={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id as ProjectTab)}
-                className={`flex items-center gap-2 py-4 px-3 border-b-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors ${
-                  activeTab === tab.id
-                    ? 'border-emerald-500 text-emerald-400'
-                    : 'border-transparent text-slate-400 hover:text-white'
-                }`}
+                className={`button ${activeTab === tab.id ? 'button-primary' : 'button-secondary'}`}
               >
                 <Icon className="w-4 h-4" />
                 <span>{tab.label}</span>
@@ -461,27 +456,27 @@ export default function ProjectDetailsPage() {
       </div>
 
       {/* TAB CONTENTS */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="site-width">
         {/* TAB 1: ALLOCATION ENGINE */}
         {activeTab === 'ALLOCATION' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div className="bg-surface border border-frame rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                      <Sliders className="w-5 h-5 text-emerald-400" />
-                      Dynamic Donor Allocation Engine
+                    <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                      <Sliders className="w-5 h-5 text-accent" />
+                      Choose what to fund
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-muted mt-1">
                       Choose exactly how your contribution is split across project budget line-items.
                     </p>
                   </div>
                 </div>
 
                 {/* Quick Contribution Presets */}
-                <div className="pt-3 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2">
-                  <span className="text-xs text-slate-400 font-semibold">Quick Contribution Presets:</span>
+                <div className="pt-3 border-t border-frame flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs text-muted font-semibold">Quick Contribution Presets:</span>
                   <div className="flex items-center gap-2 flex-wrap">
                     {[1000, 2500, 5000, 10000].map((amt) => (
                       <button
@@ -490,8 +485,8 @@ export default function ProjectDetailsPage() {
                         onClick={() => applyPreset(amt)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                           totalDonationAmount === amt
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400'
-                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                            ? 'bg-emerald-500/20 border-emerald-500 text-accent'
+                            : 'bg-background border-frame text-muted hover:text-foreground hover:border-frame'
                         }`}
                       >
                         ₹{amt.toLocaleString('en-IN')}
@@ -500,7 +495,7 @@ export default function ProjectDetailsPage() {
                     <button
                       type="button"
                       onClick={() => applyPreset(0)}
-                      className="px-2.5 py-1.5 rounded-lg text-xs text-slate-500 hover:text-slate-300 border border-slate-800 hover:border-slate-700 transition-colors"
+                      className="px-2.5 py-1.5 rounded-lg text-xs text-muted hover:text-muted border border-frame hover:border-frame transition-colors"
                     >
                       Reset
                     </button>
@@ -517,25 +512,25 @@ export default function ProjectDetailsPage() {
                     const isFullyFunded = remainingNeeded === 0;
 
                     return (
-                      <div key={cat.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                      <div key={cat.id} className="p-4 rounded-xl bg-background border border-frame space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-white text-sm">{cat.name}</span>
+                              <span className="font-bold text-foreground text-sm">{cat.name}</span>
                               {isFullyFunded && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-accent border border-emerald-500/20 font-bold">
                                   Fully Funded
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-slate-400 mt-0.5">
-                              Needed: <strong className="text-slate-200">₹{remainingNeeded.toLocaleString('en-IN')}</strong> remaining of ₹{req.toLocaleString('en-IN')} goal
+                            <div className="text-xs text-muted mt-0.5">
+                              Needed: <strong className="text-foreground">₹{remainingNeeded.toLocaleString('en-IN')}</strong> remaining of ₹{req.toLocaleString('en-IN')} goal
                             </div>
                           </div>
 
                           {/* Editable Rupee Input */}
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-xs text-slate-400">₹</span>
+                            <span className="text-xs text-muted">₹</span>
                             <input
                               type="number"
                               min="0"
@@ -548,7 +543,7 @@ export default function ProjectDetailsPage() {
                                 const parsed = parseInt(e.target.value, 10);
                                 handleCategoryAmountChange(cat.id, isNaN(parsed) ? 0 : parsed);
                               }}
-                              className="w-28 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-sm font-bold text-emerald-400 text-right focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                              className="w-28 bg-surface border border-frame rounded-lg px-2.5 py-1 text-sm font-bold text-accent text-right focus:outline-none focus:border-emerald-500 disabled:opacity-50"
                             />
                           </div>
                         </div>
@@ -565,17 +560,17 @@ export default function ProjectDetailsPage() {
                             onChange={(e) => handleCategoryAmountChange(cat.id, parseInt(e.target.value, 10))}
                             className="w-full accent-emerald-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           />
-                          <div className="flex justify-between text-[10px] text-slate-500">
+                          <div className="flex justify-between text-[10px] text-muted">
                             <span>₹0</span>
-                            <span className="text-slate-400">Category Cap: ₹{sliderMax.toLocaleString('en-IN')}</span>
+                            <span className="text-muted">Category Cap: ₹{sliderMax.toLocaleString('en-IN')}</span>
                           </div>
                         </div>
 
                         {cat.unitCost && cat.unitLabel && (
-                          <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/60">
+                          <div className="text-[11px] text-muted flex items-center justify-between pt-1 border-t border-frame/60">
                             <span>Unit cost: ₹{Number(cat.unitCost).toLocaleString('en-IN')} / {cat.unitLabel}</span>
                             {currentAmt > 0 && Number(cat.unitCost) > 0 && (
-                              <span className="text-emerald-400 font-semibold">
+                              <span className="text-accent font-semibold">
                                 ≈ {Math.floor(currentAmt / Number(cat.unitCost))} {cat.unitLabel} funded
                               </span>
                             )}
@@ -590,36 +585,36 @@ export default function ProjectDetailsPage() {
 
             {/* Right Summary */}
             <div className="space-y-6">
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                <h4 className="font-bold text-white text-base">Allocation Summary</h4>
+              <div className="bg-surface border border-frame rounded-2xl p-6 space-y-4">
+                <h4 className="font-bold text-foreground text-base">Allocation Summary</h4>
                 <div className="space-y-2 text-xs">
                   {categories.map((cat) => (
-                    <div key={cat.id} className="flex justify-between text-slate-300">
+                    <div key={cat.id} className="flex justify-between text-muted">
                       <span className="truncate max-w-[160px]">{cat.name}</span>
-                      <span className="font-bold text-emerald-400">₹{(categoryAllocations[cat.id] || 0).toLocaleString()}</span>
+                      <span className="font-bold text-accent">₹{(categoryAllocations[cat.id] || 0).toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="pt-4 border-t border-slate-800 flex justify-between items-center">
-                  <span className="font-bold text-white">Total Allocated:</span>
-                  <span className="text-xl font-extrabold text-emerald-400">₹{totalDonationAmount.toLocaleString()}</span>
+                <div className="pt-4 border-t border-frame flex justify-between items-center">
+                  <span className="font-bold text-foreground">Total Allocated:</span>
+                  <span className="text-xl font-extrabold text-accent">₹{totalDonationAmount.toLocaleString()}</span>
                 </div>
 
                 {isNgoRole ? (
-                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs space-y-1.5">
-                    <div className="font-bold flex items-center gap-1.5 text-amber-400">
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 text-xs space-y-1.5">
+                    <div className="font-bold flex items-center gap-1.5 text-amber-800">
                       <Building className="w-4 h-4" />
                       <span>Partner NGO Account</span>
                     </div>
-                    <p className="text-slate-300 leading-relaxed">
+                    <p className="text-muted leading-relaxed">
                       You are signed in with an NGO organization account. Contributions are reserved for Donor accounts. To test making contributions, please sign in with a Donor profile.
                     </p>
                   </div>
                 ) : (
                   <button
                     onClick={handleAddToCart}
-                    className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3.5 bg-citrus hover:bg-accent-soft text-foreground font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
                   >
                     <ShoppingCart className="w-4 h-4" />
                     Proceed with Allocation
@@ -635,24 +630,24 @@ export default function ProjectDetailsPage() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {utilizations.map((util) => (
-                <div key={util.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <div key={util.id} className="bg-surface border border-frame rounded-2xl p-5 space-y-4">
                   <div className="flex justify-between items-start">
                     <div>
-                      <span className="bg-slate-800 text-emerald-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+                      <span className="bg-subtle text-accent text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30">
                         {util.category || util.fundingCategory?.name || 'Verified Expense'}
                       </span>
-                      <h4 className="font-bold text-sm text-white mt-2">{util.description}</h4>
+                      <h4 className="font-bold text-sm text-foreground mt-2">{util.description}</h4>
                     </div>
-                    <span className="text-base font-extrabold text-white">₹{Number(util.amount).toLocaleString('en-IN')}</span>
+                    <span className="text-base font-extrabold text-foreground">₹{Number(util.amount).toLocaleString('en-IN')}</span>
                   </div>
 
-                  <div className="text-xs text-slate-400 space-y-1">
+                  <div className="text-xs text-muted space-y-1">
                     {util.vendorName && <p><strong>Vendor:</strong> {util.vendorName}</p>}
                     {(util.expenseDate || util.date) && <p><strong>Expense date:</strong> {new Date(util.expenseDate || util.date!).toLocaleDateString('en-IN')}</p>}
                   </div>
 
                   {util.evidence && util.evidence.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-frame">
                       {util.evidence.map((item) => <EvidenceAttachment item={item} key={item.id} />)}
                     </div>
                   )}
@@ -667,43 +662,43 @@ export default function ProjectDetailsPage() {
           <div className="space-y-6">
             {project.updates && project.updates.length > 0 ? (
               project.updates.map((update) => (
-                <div key={update.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
-                  <div className="flex justify-between items-center text-xs text-slate-400">
-                    <span className="text-emerald-400 font-bold">{update.milestoneTitle || 'Milestone Update'}</span>
+                <div key={update.id} className="bg-surface border border-frame rounded-2xl p-6 space-y-3">
+                  <div className="flex justify-between items-center text-xs text-muted">
+                    <span className="text-accent font-bold">{update.milestoneTitle || 'Milestone Update'}</span>
                     <span>{new Date(update.createdAt).toLocaleDateString()}</span>
                   </div>
-                  <h3 className="text-lg font-bold text-white">{update.title}</h3>
-                  <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">{update.content}</p>
+                  <h3 className="text-lg font-bold text-foreground">{update.title}</h3>
+                  <p className="text-sm text-muted leading-relaxed whitespace-pre-line">{update.content}</p>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-slate-400 text-center py-12">No project updates yet.</p>
+              <p className="text-sm text-muted text-center py-12">No project updates yet.</p>
             )}
           </div>
         )}
 
         {/* TAB 4: CHAT */}
         {activeTab === 'CHAT' && (
-          <div className="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col h-[500px]">
-            <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-emerald-400" />
-              <h4 className="text-sm font-bold text-white">Project Q&A Discussion</h4>
+          <div className="max-w-3xl mx-auto bg-surface border border-frame rounded-2xl overflow-hidden flex flex-col h-[500px]">
+            <div className="p-4 bg-background border-b border-frame flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-accent" />
+              <h4 className="text-sm font-bold text-foreground">Project Q&A Discussion</h4>
             </div>
-            <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-900/50">
-              {!messages.length && <p className="text-sm text-slate-300">No discussion messages yet.</p>}
+            <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-surface/50">
+              {!messages.length && <p className="text-sm text-muted">No discussion messages yet.</p>}
               {messages.map((msg) => (
-                <div key={msg.id} className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs space-y-1">
-                  <div className="flex justify-between text-slate-400">
-                    <span className="font-bold text-emerald-400">{msg.sender?.name || 'Community Member'}</span>
+                <div key={msg.id} className="p-3 bg-background border border-frame rounded-xl text-xs space-y-1">
+                  <div className="flex justify-between text-muted">
+                    <span className="font-bold text-accent">{msg.sender?.name || 'Community Member'}</span>
                     <span>{msg.sender?.role || 'DONOR'}</span>
                   </div>
-                  <p className="text-slate-200">{msg.content}</p>
+                  <p className="text-foreground">{msg.content}</p>
                 </div>
               ))}
             </div>
-            {chatError && <p role="alert" className="px-3 pb-2 text-sm text-rose-300">{chatError}</p>}
-            {!user ? <Link href="/login" className="px-3 py-2 text-sm text-emerald-300 underline">Sign in to join the discussion</Link>
-            : <form onSubmit={handleSendMessage} className="p-3 bg-slate-950 border-t border-slate-800 flex gap-2">
+            {chatError && <p role="alert" className="px-3 pb-2 text-sm text-danger">{chatError}</p>}
+            {!user ? <Link href="/login" className="px-3 py-2 text-sm text-accent underline">Sign in to join the discussion</Link>
+            : <form onSubmit={handleSendMessage} className="p-3 bg-background border-t border-frame flex gap-2">
               <input
                 type="text"
                 aria-label="Message"
@@ -712,9 +707,9 @@ export default function ProjectDetailsPage() {
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Ask project question..."
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="flex-1 bg-surface border border-frame rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500"
               />
-              <button disabled={sending || !socket?.connected || !chatInput.trim()} type="submit" className="px-4 py-2 bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs disabled:opacity-50">
+              <button disabled={sending || !socket?.connected || !chatInput.trim()} type="submit" className="px-4 py-2 bg-citrus text-foreground font-bold rounded-xl text-xs disabled:opacity-50">
                 Send
               </button>
             </form>}

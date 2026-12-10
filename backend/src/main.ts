@@ -1,10 +1,11 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { AllExceptionsFilter } from './common';
 import { apiRateLimit } from './common/rate-limit';
 import { allowedOrigins, trustProxyHops } from './common/runtime-config';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { Prisma } from '@prisma/client';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -29,4 +30,14 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`🚀 ImpactTrack Backend API running on http://localhost:${port}/api`);
 }
-bootstrap();
+void bootstrap().catch((error: unknown) => {
+  if (error instanceof Prisma.PrismaClientInitializationError && error.errorCode === 'P1001') {
+    Logger.error(
+      'Cannot reach PostgreSQL (P1001). Check that the database is running and reachable, and verify DATABASE_URL.',
+      'Bootstrap',
+    );
+    process.exitCode = 1;
+    return;
+  }
+  throw error;
+});

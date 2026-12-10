@@ -8,6 +8,7 @@ import { useApiResource } from '@/lib/useApiResource';
 import { formatINR } from '@/lib/money';
 import type { Donation } from '@/types';
 import { EvidenceAttachment } from '@/components/EvidenceAttachment';
+import Badge from '@/components/ui/Badge';
 
 export default function DonationTracking({ owned = false }: { owned?: boolean }) {
   const { trackingNumber } = useParams<{ trackingNumber: string }>();
@@ -36,23 +37,25 @@ export default function DonationTracking({ owned = false }: { owned?: boolean })
     : { SUCCESS: 'Confirmed', PENDING: 'Awaiting payment', FAILED: 'Closed without payment', REFUNDED: 'Refunded' }[donation.status ?? 'PENDING'];
 
   return <WorkspacePage title="Donation tracking" subtitle={donation.ngo?.name} action={back}>
-    <header className={`${panel} flex flex-wrap items-center justify-between gap-4`}>
-      <div><p className="break-all font-mono text-sm">{donation.receiptNumber}</p><p className="mt-1 text-sm text-slate-300">{status}</p></div>
-      <p className="text-2xl font-semibold">{formatINR(donation.totalAmount)}</p>
+    <header className={`${panel} flex flex-wrap items-center justify-between gap-4 bg-accent-soft`}>
+      <div><Badge variant={confirmed ? 'success' : 'neutral'}>{status}</Badge><p className="mt-2 break-all font-mono text-sm text-muted">{donation.receiptNumber}</p></div>
+      <p className="display-title text-4xl">{formatINR(donation.totalAmount)}</p>
     </header>
     <section className={`${panel} space-y-4`}>
       <h2 className="font-semibold">Contribution timeline</h2>
-      <ol className="space-y-3">
-        {steps.map(({ title, done }) => <li key={title} className="flex items-center gap-3 text-sm">
-          {done ? <Check className="size-4 text-emerald-300" aria-hidden /> : <Clock className="size-4 text-slate-400" aria-hidden />}
+      <ol className="divide-y divide-frame">
+        {steps.map(({ title, done }) => <li key={title} className="flex items-center gap-3 py-3 text-sm">
+          <span className={`grid size-8 shrink-0 place-items-center rounded-full ${done ? 'bg-accent-soft text-accent' : 'bg-subtle text-muted'}`}>
+            {done ? <Check className="size-4" aria-hidden /> : <Clock className="size-4" aria-hidden />}
+          </span>
           <span>{title}</span>
-          <span className="ml-auto text-slate-300">{done ? 'Complete' : donation.status === 'FAILED' || donation.status === 'REFUNDED' ? 'Closed' : 'Pending'}</span>
+          <span className="ml-auto shrink-0 text-xs font-medium text-muted">{done ? 'Complete' : donation.status === 'FAILED' || donation.status === 'REFUNDED' ? 'Closed' : 'Pending'}</span>
         </li>)}
       </ol>
     </section>
     <section className={`${panel} space-y-3`}>
       <h2 className="font-semibold">{confirmed ? 'Your allocations' : 'Requested allocations'}</h2>
-      <ul className="divide-y divide-slate-800">
+      <ul className="divide-y divide-frame">
         {donation.allocations.map((allocation) => <li className="flex flex-wrap justify-between gap-2 py-3 text-sm" key={allocation.id}>
           <span>{allocation.project?.title ?? 'Project'} · {allocation.fundingCategory?.name ?? 'Funding category'}</span>
           <span>{formatINR(allocation.amount)}</span>
@@ -61,16 +64,16 @@ export default function DonationTracking({ owned = false }: { owned?: boolean })
     </section>
     {confirmed && <section className={`${panel} space-y-4`}>
       <h2 className="font-semibold">Project spending and progress</h2>
-      <p className="text-sm text-slate-300">These updates show project-wide spending and progress. Contributions to a category are pooled.</p>
-      {projects.map((project) => <div className="space-y-3 border-t border-slate-800 pt-4" key={project.id}>
-        <Link href={`/projects/${project.slug}`} className="font-medium text-emerald-300 underline">{project.title}</Link>
-        {!project.expenses?.length && <p className="text-sm text-slate-300">No published verified expenses yet.</p>}
+      <p className="text-sm text-muted">These updates show project-wide spending and progress. Contributions to a category are pooled.</p>
+      {projects.map((project) => <div className="space-y-3 border-t border-frame pt-4" key={project.id}>
+        <Link href={`/projects/${project.slug}`} className="font-medium text-accent underline">{project.title}</Link>
+        {!project.expenses?.length && <p className="text-sm text-muted">No published verified expenses yet.</p>}
         {project.expenses?.map((expense) => <div key={expense.id} className="space-y-1 text-sm">
           <p>{expense.description} · {formatINR(expense.amount)}</p>
           {expense.evidence?.map((item) => <EvidenceAttachment item={item} key={item.id} />)}
         </div>)}
-        {project.milestones?.map((milestone) => <p key={milestone.id} className="text-sm text-slate-300">{milestone.title} · {milestone.status.replaceAll('_', ' ')}</p>)}
-        {project.updates?.slice(0, 2).map((update) => <article key={update.id}><h3 className="text-sm font-medium">{update.title}</h3><p className="text-sm text-slate-300">{update.content}</p></article>)}
+        {project.milestones?.map((milestone) => <p key={milestone.id} className="text-sm text-muted">{milestone.title} · {milestone.status.replaceAll('_', ' ')}</p>)}
+        {project.updates?.slice(0, 2).map((update) => <article key={update.id}><h3 className="text-sm font-medium">{update.title}</h3><p className="text-sm text-muted">{update.content}</p></article>)}
       </div>)}
     </section>}
   </WorkspacePage>;

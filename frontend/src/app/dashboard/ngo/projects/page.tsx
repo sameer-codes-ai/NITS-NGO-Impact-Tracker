@@ -26,9 +26,9 @@ export default function NgoProjectsPage() {
         : <ul className="grid gap-4 xl:grid-cols-2">{rows.map((project) => {
           const progress = Number(project.fundingGoal) > 0 ? Math.round(Number(project.amountRaised) / Number(project.fundingGoal) * 100) : 0;
           return <li key={project.id} className={`${panel} space-y-3`}>
-            <p className="text-xs font-medium uppercase text-slate-300">{project.status.replaceAll('_', ' ')}</p>
-            <Link href={`/dashboard/ngo/projects/${project.id}`} className="text-lg font-semibold text-emerald-300 underline">{project.title}</Link>
-            <p className="text-sm text-slate-300">{project.ngo?.name} · {project.location}</p>
+            <p className="text-xs font-medium uppercase text-muted">{project.status.replaceAll('_', ' ')}</p>
+            <Link href={`/dashboard/ngo/projects/${project.id}`} className="text-lg font-semibold text-accent underline">{project.title}</Link>
+            <p className="text-sm text-muted">{project.ngo?.name} · {project.location}</p>
             <p className="text-sm">{formatINR(project.amountRaised)} of {formatINR(project.fundingGoal)}</p>
             <progress aria-label={`Funding progress for ${project.title}`} value={Math.min(100, progress)} max={100} className="h-2 w-full accent-emerald-400" />
           </li>;

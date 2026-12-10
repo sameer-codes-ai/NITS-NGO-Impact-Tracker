@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import AccountLayout from '@/components/AccountLayout';
 import { useRouter } from 'next/navigation';
 import { api, apiError } from '@/lib/api';
 import { User, Lock, Mail, Phone, ArrowRight } from 'lucide-react';
@@ -34,27 +35,22 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-slate-900 border border-slate-800 p-8 rounded-3xl shadow-2xl">
-        <div className="text-center">
-          <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto text-emerald-400 mb-3">
-            <User className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl font-extrabold text-white">Create Donor Account</h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Track transparent fund allocations, view 80G tax receipts, and audit live proofs
-          </p>
-        </div>
+    <AccountLayout>
+      <header>
+        <span className="icon-tile mb-5"><User aria-hidden className="size-5" /></span>
+        <h1 className="display-title text-5xl">Start giving.</h1>
+        <p className="mt-2 text-sm text-muted">Create a donor account to save projects and follow your contributions.</p>
+      </header>
 
         {error && (
-          <div role="alert" className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+          <div role="alert" className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-danger text-xs font-semibold">
             {error}
           </div>
         )}
 
         <form onSubmit={handleRegister} className="space-y-4">
           <div>
-            <label htmlFor="register-name" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-name" className="block text-xs font-semibold text-muted uppercase tracking-wider mb-1">
               Full Legal Name
             </label>
             <div className="relative">
@@ -66,15 +62,15 @@ export default function RegisterPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="field w-full pl-10 text-sm"
                 placeholder="Rahul Sharma"
               />
-              <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <User className="w-4 h-4 text-muted absolute left-3.5 top-3" />
             </div>
           </div>
 
           <div>
-            <label htmlFor="register-email" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-email" className="block text-xs font-semibold text-muted uppercase tracking-wider mb-1">
               Email Address
             </label>
             <div className="relative">
@@ -86,15 +82,15 @@ export default function RegisterPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="field w-full pl-10 text-sm"
                 placeholder="rahul@example.com"
               />
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <Mail className="w-4 h-4 text-muted absolute left-3.5 top-3" />
             </div>
           </div>
 
           <div>
-            <label htmlFor="register-phone" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-phone" className="block text-xs font-semibold text-muted uppercase tracking-wider mb-1">
               Phone Number (Optional)
             </label>
             <div className="relative">
@@ -105,15 +101,15 @@ export default function RegisterPage() {
                 maxLength={40}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="field w-full pl-10 text-sm"
                 placeholder="+91 98765 43210"
               />
-              <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <Phone className="w-4 h-4 text-muted absolute left-3.5 top-3" />
             </div>
           </div>
 
           <div>
-            <label htmlFor="register-password" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <label htmlFor="register-password" className="block text-xs font-semibold text-muted uppercase tracking-wider mb-1">
               Password
             </label>
             <div className="relative">
@@ -126,30 +122,29 @@ export default function RegisterPage() {
                 maxLength={72}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="field w-full pl-10 text-sm"
                 placeholder="Minimum 12 characters"
               />
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <Lock className="w-4 h-4 text-muted absolute left-3.5 top-3" />
             </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+            className="button button-primary w-full"
           >
             <span>{loading ? 'Creating Account...' : 'Register as Donor'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="text-center text-xs text-slate-400 pt-2 border-t border-slate-800 flex items-center justify-between">
+        <div className="text-center text-xs text-muted pt-2 border-t border-frame flex items-center justify-between">
           <span>Already registered?</span>
-          <Link href="/login" className="text-emerald-400 hover:underline font-bold">
+          <Link href="/login" className="text-accent hover:underline font-bold">
             Sign In Here &rarr;
           </Link>
         </div>
-      </div>
-    </div>
+    </AccountLayout>
   );
 }

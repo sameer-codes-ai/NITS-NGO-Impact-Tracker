@@ -1,22 +1,57 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #020617;
-  --color-foreground: #f1f5f9;
-  --color-surface: #0f172a;
-  --color-frame: #1e293b;
-  --color-accent: #6ee7b7;
-  --color-accent-hover: #a7f3d0;
-  --color-muted: #cbd5e1;
-  --color-danger: #fecdd3;
-  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-background: #f7f7ef;
+  --color-foreground: #182e24;
+  --color-surface: #fffefa;
+  --color-frame: #dbe1d5;
+  --color-subtle: #edf0e6;
+  --color-accent: #214f39;
+  --color-accent-hover: #316348;
+  --color-accent-soft: #e8efdc;
+  --color-citrus: #dcefa1;
+  --color-muted: #506358;
+  --color-danger: #9e3439;
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
 }
 
 @layer base {
-  html { color-scheme: dark; }
+  html { color-scheme: light; }
   body { font-family: var(--font-sans); }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+  button:enabled { cursor: pointer; }
+  input::placeholder, textarea::placeholder { color: var(--color-muted); opacity: .8; }
+  input[type="checkbox"], input[type="radio"], progress { accent-color: var(--color-accent); }
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
+    html { scroll-behavior: auto !important; }
+    *, *::before, *::after { transition-duration: .01ms !important; }
   }
+}
+
+@layer components {
+  .site-width { @apply mx-auto w-full max-w-[86rem] px-5 sm:px-8 lg:px-12; }
+  .display-title { @apply font-display font-normal tracking-[-0.055em] text-foreground; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.17em] text-accent; }
+  .panel { @apply min-w-0 rounded-2xl border border-frame bg-surface p-5 sm:p-6; box-shadow: 0 3px 12px #182e2407; }
+  .field { @apply min-w-0 rounded-xl border border-frame bg-surface px-4 py-2.5 text-foreground focus:border-accent; }
+  .button { @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full px-5 py-2.5 text-sm font-semibold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-55; }
+  .button-primary { @apply bg-accent text-white hover:bg-accent-hover; }
+  .button-secondary { @apply border border-frame bg-surface text-accent hover:border-accent/40 hover:bg-accent-soft; }
+  .button-citrus { @apply bg-citrus text-foreground hover:bg-[#edfac2]; }
+  .icon-tile { @apply grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent; }
+  .workspace-heading { @apply border-b border-frame pb-6; }
+  .form-layout { @apply relative isolate mx-auto w-full max-w-[72rem] items-center gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid lg:grid-cols-2 lg:gap-14; }
+  .form-card { @apply rounded-3xl border border-frame bg-surface p-6 shadow-[0_16px_48px_#152a2110] sm:p-9; }
+  .hero-photo { object-position: 69% center; }
+  .project-cover { background: linear-gradient(135deg, #e4ebd9, #d1ded6); }
+  .project-cover img { transition: transform 360ms ease; }
+  .project-card:hover .project-cover img { transform: scale(1.04); }
+  .impact-progress { @apply block h-1.5 w-full overflow-hidden rounded-full; }
+  .impact-progress::-webkit-progress-bar { background-color: var(--color-subtle); }
+  .impact-progress::-webkit-progress-value { background-color: var(--color-accent); border-radius: 999px; }
+  .impact-progress::-moz-progress-bar { background-color: var(--color-accent); border-radius: 999px; }
+  .skeleton { @apply rounded-full bg-subtle; animation: skeleton-pulse 1.6s ease-in-out infinite; }
+  @keyframes skeleton-pulse { 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 }

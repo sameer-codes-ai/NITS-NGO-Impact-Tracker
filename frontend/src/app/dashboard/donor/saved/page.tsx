@@ -23,12 +23,12 @@ export default function SavedProjectsPage() {
     } finally { setRemoving(undefined); }
   }
   return <WorkspacePage title="Saved projects" subtitle="Return to projects you’re following.">
-    {error && <p role="alert" className="text-rose-200">{error}</p>}
+    {error && <p role="alert" className="text-danger">{error}</p>}
     {saved.status !== 'ready' ? <LoadState error={saved.status === 'error' ? saved.error : undefined} retry={saved.retry} />
-      : saved.data.length === 0 ? <p className={panel}>No saved projects yet. <Link href="/projects" className="text-emerald-300 underline">Browse projects</Link>.</p>
+      : saved.data.length === 0 ? <p className={panel}>No saved projects yet. <Link href="/projects" className="text-accent underline">Browse projects</Link>.</p>
         : <ul className="grid gap-3 sm:grid-cols-2">{saved.data.map((project) => <li key={project.id} className={`${panel} space-y-3`}>
-          <Link href={`/projects/${project.slug}`} className="font-semibold text-emerald-300 underline">{project.title}</Link>
-          <p className="text-sm text-slate-300">{project.ngo?.name}</p>
+          <Link href={`/projects/${project.slug}`} className="font-semibold text-accent underline">{project.title}</Link>
+          <p className="text-sm text-muted">{project.ngo?.name}</p>
           <button type="button" disabled={Boolean(removing)} className={secondary} onClick={() => void remove(project.id)}>{removing === project.id ? 'Removing…' : 'Remove'}</button>
         </li>)}</ul>}
   </WorkspacePage>;

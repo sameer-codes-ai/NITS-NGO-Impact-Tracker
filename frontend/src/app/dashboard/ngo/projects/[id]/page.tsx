@@ -75,7 +75,7 @@ export default function ManagedProjectPage() {
     <div className="flex flex-wrap gap-2" aria-label="Project sections">
       {tabs.map((label) => <button type="button" aria-pressed={tab === label} key={label} onClick={() => setTab(label)} className={tab === label ? primary : secondary}>{label}</button>)}
     </div>
-    {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'text-rose-200' : 'text-emerald-200'}>{message.text}</p>}
+    {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'text-danger' : 'text-accent'}>{message.text}</p>}
     {tab === 'Overview' && <div className={`${panel} space-y-4`}>
       {editing ? <form onSubmit={edit} className="space-y-4">
         <label className="grid gap-1 text-sm">Project title<input name="title" className={field} required maxLength={140} defaultValue={project.title} /></label>
@@ -84,20 +84,20 @@ export default function ManagedProjectPage() {
         <div className="flex gap-2"><button disabled={busy} className={primary}>Save changes</button><button type="button" className={secondary} disabled={busy} onClick={() => setEditing(false)}>Cancel</button></div>
       </form> : <>
         <h2 className="font-semibold">Project details</h2>
-        <p className="whitespace-pre-wrap text-sm text-slate-300">{project.description}</p>
-        <p className="text-sm text-slate-300">{project.location}{project.targetBeneficiaries ? ` · ${project.targetBeneficiaries}` : ''}</p>
+        <p className="whitespace-pre-wrap text-sm text-muted">{project.description}</p>
+        <p className="text-sm text-muted">{project.location}{project.targetBeneficiaries ? ` · ${project.targetBeneficiaries}` : ''}</p>
         <button type="button" className={secondary} onClick={() => setEditing(true)}>Edit project</button>
       </>}
     </div>}
     {tab === 'Funding' && <>
       <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[['Goal', project.fundingGoal], ['Raised', project.amountRaised], ['Allocated', allocated / 100], ['Verified spending', project.amountUtilized ?? 0]].map(([label, amount]) =>
-          <div key={label} className={panel}><dt className="text-sm text-slate-300">{label}</dt><dd className="mt-2 text-lg font-semibold">{formatINR(amount)}</dd></div>)}
+          <div key={label} className={panel}><dt className="text-sm text-muted">{label}</dt><dd className="mt-2 text-lg font-semibold">{formatINR(amount)}</dd></div>)}
       </dl>
       <div className={panel}><h2 className="mb-3 font-semibold">Funding categories</h2>
-        <ul className="divide-y divide-slate-800">{categories.map((category) => <li key={category.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+        <ul className="divide-y divide-frame">{categories.map((category) => <li key={category.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
           <span className="font-medium">{category.name}</span>
-          <span className="text-slate-300">{formatINR(category.allocatedAmount)} allocated · {formatINR(category.utilizedAmount ?? 0)} verified</span>
+          <span className="text-muted">{formatINR(category.allocatedAmount)} allocated · {formatINR(category.utilizedAmount ?? 0)} verified</span>
         </li>)}</ul>
       </div>
     </>}
@@ -106,18 +106,18 @@ export default function ManagedProjectPage() {
       {!project.expenses?.length && <p className={panel}>No expenses have been recorded for this project.</p>}
       {project.expenses?.map((expense) => <section key={expense.id} className={`${panel} space-y-3`}>
         <h2 className="font-medium">{expense.description} · {formatINR(expense.amount)}</h2>
-        <p className="text-sm text-slate-300">Status: {expense.status ?? 'Unknown'}</p>
-        {expense.status === 'REJECTED' && expense.rejectionReason && <p className="text-sm text-rose-200">{expense.rejectionReason}</p>}
+        <p className="text-sm text-muted">Status: {expense.status ?? 'Unknown'}</p>
+        {expense.status === 'REJECTED' && expense.rejectionReason && <p className="text-sm text-danger">{expense.rejectionReason}</p>}
         {expense.evidence?.map((item) => <div key={item.id} className="flex flex-wrap gap-2 text-sm">
           <EvidenceAttachment item={item} managed />
-          <span className="text-slate-300">{item.verificationStatus}</span>
+          <span className="text-muted">{item.verificationStatus}</span>
         </div>)}
         {expense.status && ['PENDING', 'SUBMITTED', 'REJECTED'].includes(expense.status) && <>
           {evidenceConfig.status === 'ready' && evidenceConfig.data.uploadsAvailable && <form className="grid max-w-lg gap-2" onSubmit={(event) => void upload(event, expense.id)}>
             <label className="grid gap-1 text-sm">Evidence file (PDF, JPEG, or PNG, up to 5 MB)
               <input name="file" type="file" className={field} accept="application/pdf,image/jpeg,image/png" required disabled={busy} />
             </label>
-            <p className="text-xs text-slate-300">Use a redacted copy. Verified evidence may be published with the project.</p>
+            <p className="text-xs text-muted">Use a redacted copy. Verified evidence may be published with the project.</p>
             <button disabled={busy} className={primary}>{busy ? 'Saving…' : 'Upload evidence'}</button>
           </form>}
           <form className="grid max-w-lg gap-2"
@@ -135,8 +135,8 @@ export default function ManagedProjectPage() {
     </div>}
     {tab === 'Milestones' && <div className={`${panel} space-y-4`}>
       <h2 className="font-semibold">Milestones</h2>
-      {!project.milestones?.length && <p className="text-sm text-slate-300">No milestones recorded yet.</p>}
-      {project.milestones?.map((milestone) => <div key={milestone.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+      {!project.milestones?.length && <p className="text-sm text-muted">No milestones recorded yet.</p>}
+      {project.milestones?.map((milestone) => <div key={milestone.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-frame pb-3">
         <span>{milestone.title}</span>
         <select aria-label={`Status for ${milestone.title}`} className={field} disabled={busy} value={milestone.status}
           onChange={(event) => void mutate(`/milestones/${milestone.id}/status`, { status: event.target.value }, 'Milestone updated.')}>
@@ -154,7 +154,7 @@ export default function ManagedProjectPage() {
     </div>}
     {tab === 'Updates' && <div className={`${panel} space-y-4`}>
       <h2 className="font-semibold">Project updates</h2>
-      <ul className="space-y-3">{project.updates?.map((update) => <li key={update.id}><h3 className="font-medium">{update.title}</h3><p className="whitespace-pre-wrap text-sm text-slate-300">{update.content}</p></li>)}</ul>
+      <ul className="space-y-3">{project.updates?.map((update) => <li key={update.id}><h3 className="font-medium">{update.title}</h3><p className="whitespace-pre-wrap text-sm text-muted">{update.content}</p></li>)}</ul>
       <form className="grid gap-3" onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);

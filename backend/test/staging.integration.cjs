@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { createServer } = require('node:net');
 const { randomUUID } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
@@ -7,6 +7,7 @@ const { once } = require('node:events');
 const { test } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 const { hash } = require('bcryptjs');
+const { bootstrapAdmin } = require('../scripts/bootstrap-admin.cjs');
 
 test('production API checks out and reconciles one external payment for two projects', { timeout: 60_000 }, async () => {
   const database = new URL(process.env.IMPACTTRACK_TEST_DATABASE_URL ?? 'postgresql://localhost/disabled');
@@ -17,12 +18,21 @@ test('production API checks out and reconciles one external payment for two proj
   const password = 'Release fixture passphrase!';
   const passwordHash = await hash(password, 10);
   const origin = 'https://staging.example.test';
+  const env = {
+    ...process.env, NODE_ENV: 'production', DATABASE_URL: database.href,
+    JWT_SECRET: randomUUID() + randomUUID(), CORS_ORIGINS: origin, TRUST_PROXY_HOPS: '0',
+  };
+  const preflight = () => spawnSync(process.execPath, ['test/release-preflight.cjs'], { env, encoding: 'utf8', timeout: 12_000 });
   let child;
   let apiOutput = '';
   try {
-    const admin = await prisma.user.create({
-      data: { name: 'Release administrator', email: `admin-${suffix}@example.test`, passwordHash, role: 'ADMIN' },
-    });
+    const before = preflight();
+    assert.equal(before.status, 1);
+    assert.match(before.stderr, /Provision the first administrator/);
+    const admin = { name: 'Release administrator', email: `admin-${suffix}@example.test`, password };
+    assert.equal(await bootstrapAdmin(prisma, admin), true);
+    assert.equal(await bootstrapAdmin(prisma, admin), false);
+    await assert.rejects(bootstrapAdmin(prisma, { ...admin, email: `other-admin-${suffix}@example.test` }), /bootstrap is closed/);
     const otherStaff = await prisma.user.create({
       data: { name: 'Unrelated NGO staff', email: `staff-${suffix}@example.test`, passwordHash, role: 'NGO_ADMIN' },
     });
@@ -47,10 +57,7 @@ test('production API checks out and reconciles one external payment for two proj
     const { port } = listener.address();
     await new Promise((resolve, reject) => listener.close((err) => err ? reject(err) : resolve()));
     child = spawn(process.execPath, ['dist/main.js'], {
-      env: {
-        ...process.env, NODE_ENV: 'production', DATABASE_URL: database.href, PORT: String(port),
-        JWT_SECRET: randomUUID() + randomUUID(), CORS_ORIGINS: origin, TRUST_PROXY_HOPS: '0',
-      },
+      env: { ...env, PORT: String(port) },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     child.stdout.on('data', (chunk) => { apiOutput += chunk; });
@@ -122,6 +129,11 @@ test('production API checks out and reconciles one external payment for two proj
     assert.equal('paymentRef' in tracked, false);
 
     await prisma.donation.update({ where: { id: receipt.id }, data: { recordedById: null } });
+    await prisma.project.update({ where: { id: projects[0].id }, data: { amountRaised: 0 } });
+    const blocked = preflight();
+    assert.equal(blocked.status, 1);
+    assert.match(blocked.stderr, /1 balance discrepancies and 1 historical payments awaiting verification/);
+    await prisma.project.update({ where: { id: projects[0].id }, data: { amountRaised: 10.25 } });
     const oldReceipt = `IMP-2026-${Date.now().toString().slice(-5)}`;
     await prisma.donation.update({ where: { id: receipt.id }, data: { receiptNumber: oldReceipt } });
     assert.equal((await request(`/donations/track/${oldReceipt}`)).status, 404);
@@ -131,6 +143,8 @@ test('production API checks out and reconciles one external payment for two proj
     assert.equal((await owned.json()).requiresReview, true);
     assert.equal((await settle(adminToken, 20.5, reference)).status, 200);
     assert.deepEqual(await storedRaised(), ['10.25', '10.25']);
+    const readyForRelease = preflight();
+    assert.equal(readyForRelease.status, 0, readyForRelease.stderr);
     for (let index = 0; index < 8; index++) {
       assert.equal((await request('/auth/login', {
         method: 'POST', body: { email: 'unknown@example.test', password },
